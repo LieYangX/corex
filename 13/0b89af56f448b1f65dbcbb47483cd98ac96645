@@ -1,0 +1,21 @@
+README.md
+  s_14e107d4b8a098::t_6cdf31c8b58222 204
+.github/workflows/package.yml
+  s_14e107d4b8a098::t_6cdf31c8b58222 6,53-61,93-135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "130b89af56f448b1f65dbcbb47483cd98ac96645",
+  "prompts": {},
+  "sessions": {
+    "s_14e107d4b8a098": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2885a-8092-7732-aa52-9588774de51a",
+        "model": "group/super-router"
+      },
+      "human_author": "LieYangX <56111845+LieYangX@users.noreply.github.com>"
+    }
+  }
+}
