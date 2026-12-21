@@ -1,0 +1,1163 @@
+/* ---------- 编辑器窗格（拆分树叶子，每格一张卡片） ---------- */
+/* flex-basis: 0 让窗格宽度完全由布局树的 sizes（flex-grow 比例）决定；
+   下限不在 CSS 里限制（会撑破 flex 容器），拖拽分隔条时按像素回夹 */
+.editor-pane {
+    position: relative;
+    flex-basis: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--card);
+    border: 1px solid var(--line);
+    /* 窗格圆角（落点遮罩等内部浮层共用，保证弧线一致） */
+    --pane-radius: var(--radius-card);
+    border-radius: var(--pane-radius);
+    overflow: hidden;
+}
+
+/* 当前激活窗格：边框轻微加深，提示快捷键 / 操作栏作用对象 */
+.editor-pane.is-active-pane {
+    border-color: var(--line-strong);
+}
+
+/* 分屏时只有正在操作的窗格使用蓝色强调。 */
+.editor-pane:not(.is-active-pane) .editor-tab.is-active {
+    background: var(--board);
+    border-color: var(--line-strong);
+    color: var(--ink);
+}
+
+/* 目录面板隐藏后编辑区占满整行：单窗格用背景卡片的大圆角，
+   首个窗格标签栏给悬浮的「打开目录」按钮让位 */
+.file-page.is-browser-hidden .editor-pane:not(.is-multi-pane) {
+    --pane-radius: var(--radius-board);
+}
+
+.file-page.is-browser-hidden .editor-pane.is-first-pane .editor-tabs {
+    padding-left: 46px;
+}
+
+/* ---------- 标签拖拽（拆分窗格 / 跨窗格移动） ---------- */
+/* 拖拽中：全局抑制文本选中与标签过渡，避免拖动时闪烁 */
+body.is-pane-dragging {
+    user-select: none;
+}
+
+body.is-pane-dragging .tab-select {
+    cursor: grabbing;
+}
+
+/* 落点遮罩：四边拆分区域 / 中央并入区域（几何由组件内联，颜色走令牌） */
+.pane-drop-overlay {
+    position: absolute;
+    z-index: 8;
+    pointer-events: none;
+    background: var(--accent-pale);
+    border: 1px solid var(--accent);
+    transition:
+        left var(--dur-fast) var(--ease-motion),
+        top var(--dur-fast) var(--ease-motion),
+        width var(--dur-fast) var(--ease-motion),
+        height var(--dur-fast) var(--ease-motion),
+        opacity var(--dur-fast) var(--ease-motion);
+}
+
+.pane-drop-overlay.is-left {
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    border-radius: var(--pane-radius) 0 0 var(--pane-radius);
+}
+
+.pane-drop-overlay.is-right {
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    border-radius: 0 var(--pane-radius) var(--pane-radius) 0;
+}
+
+.pane-drop-overlay.is-top {
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 50%;
+    border-radius: var(--pane-radius) var(--pane-radius) 0 0;
+}
+
+.pane-drop-overlay.is-bottom {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 50%;
+    border-radius: 0 0 var(--pane-radius) var(--pane-radius);
+}
+
+.pane-drop-overlay.is-center {
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    border-radius: var(--pane-radius);
+}
+
+/* ---------- 编辑区（窗格内容） ---------- */
+.viewer-loading {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    color: var(--ink-faint);
+}
+
+/* ---------- 标签栏 ---------- */
+.editor-tabs {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    flex-shrink: 0;
+    padding: 6px 8px;
+    background: var(--soft);
+    border-bottom: 1px solid var(--line);
+}
+
+.tabs-list {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 32px;
+}
+
+.is-single-row .tabs-list {
+    flex-wrap: nowrap;
+    height: 32px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+}
+
+.editor-tab {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    min-width: 0;
+    max-width: min(100%, 196px);
+    height: 30px;
+    padding-right: 5px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    color: var(--ink-soft);
+    user-select: none;
+    transition:
+        background-color var(--dur-fast) var(--ease-motion),
+        border-color var(--dur-fast) var(--ease-motion),
+        color var(--dur-fast) var(--ease-motion);
+}
+
+.editor-tab:hover {
+    border-color: var(--line-strong);
+    background: var(--board);
+    color: var(--ink);
+}
+
+.editor-tab.is-active {
+    background: var(--accent-pale);
+    border-color: color-mix(in srgb, var(--accent) 58%, var(--line));
+    color: var(--accent-ink);
+}
+
+.tab-select {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    height: 100%;
+    padding: 0 6px 0 9px;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    outline-offset: -2px;
+}
+
+.tab-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+.tab-name,
+.tab-option-path {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 未保存标记与关闭按钮共用槽位，首次输入不会挤动相邻标签。 */
+.tab-dirty {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+    transition: opacity var(--dur-fast) var(--ease-motion);
+}
+
+.editor-tab:is(:hover, :focus-within) .tab-dirty {
+    opacity: 0;
+}
+
+.tab-close {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ink-faint);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+        background var(--dur-fast) var(--ease-motion),
+        color var(--dur-fast) var(--ease-motion);
+}
+
+.editor-tab:not(:hover, :focus-within) .tab-dirty + svg,
+.editor-tab:not(:hover, :focus-within, .is-active) .tab-close svg {
+    opacity: 0;
+}
+
+.tab-close:hover {
+    background: var(--line);
+    color: var(--ink);
+}
+
+.tab-close svg {
+    width: 12px;
+    height: 12px;
+    transition: opacity var(--dur-fast) var(--ease-motion);
+}
+
+.tab-tools {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+    gap: 5px;
+    padding-left: 7px;
+    border-left: 1px solid var(--line-strong);
+}
+
+.tab-switch,
+.new-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 28px;
+    padding: 0 7px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.tab-switch svg,
+.new-tab svg {
+    width: 15px;
+    height: 15px;
+}
+
+.new-tab {
+    width: 28px;
+    padding: 0;
+    background: var(--board);
+    border-color: var(--line-strong);
+    color: var(--accent-ink);
+}
+
+.new-tab:hover,
+.tab-switch:hover,
+.tab-switch:has(+ :popover-open) {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+}
+
+.editor-tabs:not(.is-single-row) .tab-switch {
+    width: 28px;
+    padding: 0;
+}
+
+.tab-list-panel {
+    position-area: bottom span-left;
+    position-try-fallbacks:
+        flip-block,
+        flip-inline,
+        flip-block flip-inline;
+    justify-self: end;
+    margin: 6px 0;
+    width: min(360px, 94vw);
+    max-height: min(420px, 48vh);
+}
+
+.tab-list-panel:not(:popover-open) {
+    display: none;
+}
+
+.tab-list-search {
+    position: relative;
+    flex-shrink: 0;
+    padding: 4px;
+}
+
+.tab-list-search svg {
+    position: absolute;
+    inset: 12px auto auto 12px;
+    width: 14px;
+    height: 14px;
+    color: var(--ink-faint);
+    pointer-events: none;
+}
+
+.tab-list-search .field {
+    width: 100%;
+    padding-left: 29px;
+}
+
+.tab-list-results {
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.tab-list-empty {
+    padding: 12px 10px;
+    color: var(--ink-soft);
+    font-size: 12px;
+}
+
+.tab-option {
+    flex: none;
+    display: grid;
+    justify-items: start;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    height: auto;
+    padding: 7px 10px;
+}
+
+.tab-option[aria-current='true'] {
+    background: var(--accent-pale);
+    color: var(--accent-ink);
+}
+
+.tab-option > span {
+    max-width: 100%;
+}
+
+.tab-option-path {
+    color: var(--ink-faint);
+    font-size: 11px;
+    direction: rtl;
+    text-align: left;
+}
+
+/* ---------- 激活标签内容区 ---------- */
+.viewer-body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* 每个文件一个编辑槽位：仅激活的显示（v-show），其余保持挂载，
+   切换文件不销毁编辑器实例，各自保留滚动位置 / 光标 / 撤销历史 */
+.editor-slot {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Markdown 才显示左侧目录刻度：给预览正文与编辑正文都留出 gutter，
+   避免第一列横杠盖住文字。 */
+.editor-slot.has-md-outline .markdown-body {
+    padding-left: 54px;
+}
+
+/* 固定目录停靠右侧时缩小滚动区域，让滚动条留在正文与目录之间。 */
+.editor-slot.has-md-outline.is-outline-pinned .markdown-body {
+    width: max(0px, calc(100% - min(232px, 100vw - 40px)));
+}
+
+/* 查找栏悬浮在正文右上角，不占文档流（打开时不把内容顶下去）。 */
+.editor-searchbar {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    z-index: 6;
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    gap: 6px;
+    width: 400px;
+    max-width: calc(100% - 24px);
+    padding: 8px 10px;
+    background: var(--surface-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    animation: esbar-in var(--dur-base) var(--ease-motion);
+}
+
+/* 从上侧轻柔进入 */
+@keyframes esbar-in {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 查找 / 替换行：图标 + 输入框 + 计数 + 按钮横向排列 */
+.es-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.es-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--ink-faint);
+    flex-shrink: 0;
+}
+
+/* 输入框：复用全局 .field，收窄高度适配搜索栏 */
+.es-field {
+    flex: 1;
+    min-width: 70px;
+    max-width: 260px;
+    height: 28px;
+    padding: 4px 10px;
+    font-size: 12px;
+}
+
+/* 匹配位置计数（如 3/12） */
+.es-count {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-faint);
+}
+
+/* 行内按钮：紧凑小尺寸 */
+.es-btn {
+    height: 26px;
+    padding: 0 9px;
+    font-size: 11px;
+}
+
+/* 替换切换按钮激活态：淡蓝着底表示替换行已展开 */
+.es-btn.is-on {
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+}
+
+.es-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+/* 操作栏固定在标签行右侧，文件标签较多时仅滚动左侧。 */
+.viewer-actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 2px;
+    min-height: 26px;
+    margin-left: auto;
+    align-self: center;
+}
+
+/* 保存按钮：弱化为淡蓝文字 + 淡蓝底，不再实心抢眼 */
+.viewer-actions .btn.primary {
+    background: var(--accent-pale);
+    color: var(--accent);
+}
+
+.viewer-actions .btn.primary:hover {
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+}
+
+.viewer-actions .btn.is-on {
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+}
+
+/* ---------- 二进制文件提示卡 ---------- */
+.binary-note {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px;
+    text-align: center;
+}
+
+.binary-icon {
+    width: 44px;
+    height: 44px;
+    color: var(--ink-faint);
+    flex-shrink: 0;
+}
+
+.binary-main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.binary-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.binary-sub {
+    font-size: 12px;
+    color: var(--ink-soft);
+    max-width: 400px;
+}
+
+.binary-open-button {
+    justify-content: center;
+    min-width: 112px;
+    margin-top: 4px;
+}
+
+/* ---------- HTML 文件预览 ---------- */
+/* iframe 独立页面：占满编辑槽位，页面背景跟随主题（html 默认白底时读浅色令牌） */
+.html-preview {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    border: 0;
+    background: var(--board);
+}
+
+/* ---------- Markdown 预览样式 ---------- */
+.markdown-body {
+    flex: 1;
+    width: 100%;
+    /* 同时允许水平滚动：宽表格不随面板收放被压缩重排，避免巨表逐帧重布局卡顿 */
+    overflow-x: auto;
+    overflow-y: auto;
+    padding: 18px 22px 40px;
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.75;
+    word-break: break-word;
+}
+
+/* 长文滚动性能：视口外块级元素跳过渲染/布局（Chromium 内容可见性优化），
+   预览长文档时只渲染当前视口附近的段落，滚动流畅 */
+.markdown-body :deep(> *) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 480px;
+}
+
+/* ---------- 预览块与就地编辑 ---------- */
+/* 块即编辑区：不画任何边框 / 悬停外框，正文看起来就是普通文档 */
+.md-block {
+    position: relative;
+    outline: none;
+}
+
+.md-block:focus,
+.md-block:focus-visible {
+    outline: none;
+}
+
+/* 就地编辑容器：直接覆盖在原块位置，尺寸随内容长高 */
+.md-block-inline {
+    position: relative;
+}
+
+/* 块本身就是正文：不加底色 / 内边距 / 边框，与普通预览观感一致 */
+.md-block-input {
+    min-height: 1em;
+    padding: 0;
+    background: transparent;
+    cursor: text;
+}
+
+/* 选中文字后浮现的格式工具条：贴在选区上方 */
+.md-format-bar {
+    position: fixed;
+    z-index: 12;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    transform: translate(-50%, calc(-100% - 8px));
+    background: var(--surface-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-card);
+}
+
+.md-format-bar.is-below {
+    transform: translate(-50%, 8px);
+}
+
+.fmt-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 5px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.fmt-btn:hover {
+    background: var(--soft);
+    color: var(--ink);
+}
+
+.fmt-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+.fmt-bold {
+    font-weight: 700;
+}
+
+.fmt-italic {
+    font-style: italic;
+}
+
+.fmt-strike {
+    text-decoration: line-through;
+}
+
+.fmt-sep {
+    width: 1px;
+    height: 16px;
+    margin: 0 2px;
+    background: var(--line);
+}
+
+/* 预览目录（大纲）浮层：贴左侧；收起态是一列标题横杠，悬停展开成完整目录 */
+.md-outline-wrap {
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 10px;
+    z-index: 7;
+    /* 容器本身不吃事件：只有横杠 / 目录面板可交互，正文照常滚动与选中 */
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+/* 固定态：目录停靠 Markdown 页面右侧，正文已通过 padding-right 预留空间 */
+.md-outline-wrap.is-pinned {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+}
+
+/* 收起态：一列横杠，从顶部开始排（与展开态同起点，悬停切换不会因为错位而抖） */
+.md-outline-rail {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    /* 必须 flex-start：用 center 时内容超出会被 overflow 裁掉顶部而无法滚回 */
+    justify-content: flex-start;
+    gap: 5px;
+    /* 高度最多占满编辑区；标题很多时自身静默滚动（隐藏滚动条） */
+    max-height: 100%;
+    padding: 8px 6px;
+    overflow-y: auto;
+    scrollbar-width: none;
+    border-radius: var(--radius-sm);
+}
+
+.md-outline-rail::-webkit-scrollbar {
+    display: none;
+}
+
+/* 单根横杠：宽度随标题级别递减，形成「层级越深越短」的刻度感 */
+.md-outline-bar {
+    flex-shrink: 0;
+    height: 2px;
+    padding: 0;
+    border: 0;
+    border-radius: 1px;
+    background: var(--line);
+    cursor: pointer;
+    transition:
+        background var(--dur-fast) var(--ease-motion),
+        width var(--dur-fast) var(--ease-motion);
+}
+
+.md-outline-bar.is-h1 {
+    width: 18px;
+}
+
+.md-outline-bar.is-h2 {
+    width: 14px;
+}
+
+.md-outline-bar.is-h3 {
+    width: 11px;
+}
+
+.md-outline-bar.is-h4,
+.md-outline-bar.is-h5,
+.md-outline-bar.is-h6 {
+    width: 8px;
+}
+
+/* 当前阅读位置：点亮为强调色并稍微加长，一眼能看出读到哪 */
+.md-outline-bar.is-active {
+    background: var(--accent);
+}
+
+.md-outline-bar.is-h1.is-active {
+    width: 22px;
+}
+
+.md-outline-bar.is-h2.is-active {
+    width: 18px;
+}
+
+.md-outline-bar:hover {
+    background: var(--accent-deep);
+}
+
+/* 展开态目录：按钮化的完整标题列表 */
+.md-outline {
+    pointer-events: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    width: min(232px, calc(100vw - 40px));
+    /* 悬停态按内容自适应且限高；固定态由 wrap 拉满编辑区高度 */
+    max-height: min(60vh, 420px);
+    padding: 6px;
+    overflow: hidden;
+    background: var(--surface-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    /* 与横杠同处一个容器，指针从横杠移到面板时不会触发 pointerleave */
+    animation: md-outline-in var(--dur-quick) var(--ease-motion);
+}
+
+.md-outline.is-genie-surface {
+    animation: none;
+}
+
+.md-outline-wrap.is-pinned .md-outline {
+    height: 100%;
+    max-height: 100%;
+    padding: 8px;
+    background: var(--card);
+    border: 0;
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+}
+
+.md-outline-head {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 30px;
+    padding: 0 2px 5px 8px;
+    border-bottom: 1px solid var(--line);
+}
+
+.md-outline-title {
+    color: var(--ink-soft);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.md-outline-pin {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+}
+
+.md-outline-pin.is-pinned {
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+}
+
+.md-outline-list {
+    min-height: 0;
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    gap: 1px;
+    max-height: min(calc(60vh - 48px), 372px);
+    overflow-y: auto;
+    padding-top: 5px;
+}
+
+.md-outline-wrap.is-pinned .md-outline-list {
+    flex: 1;
+    max-height: none;
+}
+
+@keyframes md-outline-in {
+    from {
+        opacity: 0;
+        transform: translateX(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.md-outline-item {
+    display: block;
+    width: 100%;
+    flex-shrink: 0;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 12px;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.md-outline-item:hover {
+    background: var(--soft);
+    color: var(--ink);
+}
+
+/* 当前阅读位置：与收起态横杠同一判据（activeHeadingIndex），两态视觉一致 */
+.md-outline-item.is-active {
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+    font-weight: 600;
+}
+
+/* 标题层级缩进：级别越深越向右 */
+.md-outline-item.is-h1 {
+    padding-left: 8px;
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.md-outline-item.is-h2 {
+    padding-left: 18px;
+}
+
+.md-outline-item.is-h3 {
+    padding-left: 28px;
+}
+
+.md-outline-item.is-h4,
+.md-outline-item.is-h5,
+.md-outline-item.is-h6 {
+    padding-left: 38px;
+}
+
+.md-outline-empty {
+    margin: 0;
+    padding: 6px 8px;
+    color: var(--ink-faint);
+    font-size: 12px;
+}
+
+/* 空内容占位提示 */
+.markdown-body :deep(.md-empty) {
+    color: var(--ink-faint);
+    font-size: 12px;
+    text-align: center;
+    padding: 32px 0;
+}
+
+/* 预览模式搜索高亮：与编辑器查找一致——全部匹配淡蓝底 + 2px 蓝下划线，
+   当前匹配实心强调色块 + 反色文字（无四边描边） */
+.markdown-body :deep(mark) {
+    background: var(--accent-soft);
+    border-bottom: 2px solid var(--accent);
+    border-radius: 2px;
+    color: inherit;
+    padding: 0;
+}
+
+.markdown-body :deep(mark.md-search-current) {
+    background: var(--accent);
+    color: var(--bg);
+}
+
+.markdown-body :deep(h1),
+.markdown-body :deep(h2),
+.markdown-body :deep(h3),
+.markdown-body :deep(h4),
+.markdown-body :deep(h5),
+.markdown-body :deep(h6) {
+    margin: 1.2em 0 0.6em;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+}
+
+.markdown-body :deep(h1) {
+    font-size: 24px;
+}
+
+.markdown-body :deep(h2) {
+    font-size: 20px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+}
+
+.markdown-body :deep(h3) {
+    font-size: 17px;
+}
+
+.markdown-body :deep(p) {
+    margin: 0.7em 0;
+}
+
+.markdown-body :deep(ul),
+.markdown-body :deep(ol) {
+    margin: 0.7em 0;
+    padding-left: 1.5em;
+}
+
+.markdown-body :deep(li) {
+    margin: 0.25em 0;
+}
+
+.markdown-body :deep(a) {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.markdown-body :deep(a:hover) {
+    text-decoration: underline;
+}
+
+.markdown-body :deep(blockquote) {
+    margin: 0.8em 0;
+    padding: 2px 14px;
+    border-left: 3px solid var(--accent);
+    background: var(--soft);
+    border-radius: var(--radius-sm);
+    color: var(--ink-soft);
+}
+
+.markdown-body :deep(hr) {
+    border: none;
+    border-top: 1px solid var(--line);
+    margin: 1.4em 0;
+}
+
+.markdown-body :deep(code) {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    background: var(--soft);
+    padding: 2px 5px;
+    border-radius: 5px;
+    color: var(--accent-deep);
+}
+
+.markdown-body :deep(pre) {
+    margin: 0.9em 0;
+    padding: 14px 16px;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    overflow-x: auto;
+}
+
+.markdown-body :deep(pre code) {
+    background: transparent;
+    padding: 0;
+    color: var(--ink);
+}
+
+.markdown-body :deep(table) {
+    border-collapse: collapse;
+    margin: 0.9em 0;
+    width: 100%;
+    /* 宽表固定为内容宽度并横向滚动；面板收放时表格不再重排/换行，消除卡顿 */
+    min-width: max-content;
+    font-size: 12px;
+}
+
+.markdown-body :deep(th),
+.markdown-body :deep(td) {
+    border: 1px solid var(--line);
+    padding: 6px 12px;
+    text-align: left;
+}
+
+.markdown-body :deep(th) {
+    background: var(--soft);
+    font-weight: 600;
+}
+
+.markdown-body :deep(del) {
+    color: var(--ink-faint);
+}
+
+/* 内嵌图片（data: / http(s)，渲染器白名单放行）：随容器缩放、圆角衬托，不超出面板 */
+.markdown-body :deep(img) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 10px 0;
+    border-radius: var(--radius-sm);
+}
+
+/* ---------- 页底编辑状态 ---------- */
+.editor-statusbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.status-item {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-faint);
+    white-space: nowrap;
+}
+
+.status-item.status-cursor {
+    color: var(--ink-soft);
+    text-align: right;
+}
+
+/* 缩进可点击项：悬浮强调色，提示可切换 */
+.status-clickable {
+    padding: 2px 6px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    cursor: pointer;
+    transition:
+        color var(--dur-fast) var(--ease-motion),
+        background var(--dur-fast) var(--ease-motion);
+}
+
+.status-clickable:hover {
+    color: var(--accent);
+    background: var(--accent-pale);
+}
+
+/* ---------- 文件类型弹窗：常用后缀网格（点选即修改文件名后缀） ---------- */
+.file-type-current {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: var(--ink-soft);
+}
+
+.file-type-name {
+    font-family: var(--font-mono);
+    color: var(--ink);
+}
+
+.file-type-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.file-type-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    /* button 默认不继承页面字体，显式声明（.file-type-ext 再单独走等宽字体） */
+    font-family: var(--font-sans);
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--card);
+    cursor: pointer;
+    transition:
+        border-color var(--dur-fast) var(--ease-motion),
+        background var(--dur-fast) var(--ease-motion);
+}
+
+.file-type-chip:hover {
+    border-color: var(--accent);
+    background: var(--accent-pale);
+}
+
+.file-type-chip.is-current {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.file-type-ext {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink);
+}
+
+.file-type-label {
+    font-size: 10.5px;
+    color: var(--ink-faint);
+}

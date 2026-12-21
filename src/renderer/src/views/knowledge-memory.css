@@ -1,0 +1,554 @@
+.knowledge-dashboard {
+    container-type: inline-size;
+}
+
+.dashboard-panel {
+    min-width: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background-color: var(--card);
+}
+
+.dashboard-panel,
+.knowledge-dashboard .stats-bar {
+    background-image:
+        linear-gradient(90deg, var(--card) 26%, color-mix(in srgb, var(--card) 68%, transparent)),
+        var(--dashboard-art);
+    background-position:
+        center,
+        right center;
+    background-size:
+        100% 100%,
+        var(--dashboard-art-size, auto 145%);
+    background-repeat: no-repeat;
+}
+
+.knowledge-dashboard .stats-bar {
+    --dashboard-art: url('../assets/knowledge-neural-field.png');
+    --dashboard-art-size: cover;
+}
+
+.status-panel-kb,
+.retrieval-panel {
+    --dashboard-art: url('../assets/card-knowledge.png');
+}
+
+.status-panel-memory,
+.memory-panel {
+    --dashboard-art: url('../assets/card-memory.png');
+}
+
+.status-details {
+    --dashboard-art: url('../assets/knowledge-crystal-nodes.png');
+    --dashboard-art-size: auto 92%;
+    background-position:
+        center,
+        right bottom;
+}
+
+.dashboard-panel h3,
+.dashboard-panel h4 {
+    margin: 0;
+    font-size: 14px;
+}
+
+.search-panel {
+    --dashboard-art: url('../assets/knowledge-neural-field.png');
+    --dashboard-art-size: cover;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 156px;
+    margin-bottom: 12px;
+    overflow: hidden;
+}
+
+.search-copy {
+    z-index: 1;
+    flex: 1;
+    min-width: 0;
+}
+
+.search-copy h2,
+.dashboard-section h2 {
+    margin: 0 0 10px;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.knowledge-search,
+.panel-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.knowledge-search .btn {
+    flex: none;
+}
+
+.search-field {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.search-field svg {
+    position: absolute;
+    inset: 9px auto auto 10px;
+    width: 14px;
+    height: 14px;
+    color: var(--ink-soft);
+    pointer-events: none;
+}
+
+.search-field .field {
+    padding-inline-start: 32px;
+}
+
+.search-art {
+    --orb-size: 192px;
+    --orbit-size: 156px;
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: 0 0 clamp(156px, 19cqw, 244px);
+    align-self: stretch;
+    background: radial-gradient(ellipse at center, var(--accent-soft), transparent 65%);
+    pointer-events: none;
+}
+
+.search-art::after,
+.search-orbit {
+    position: absolute;
+    aspect-ratio: 1;
+}
+
+.search-art::after {
+    width: var(--orb-size);
+    background: url('../assets/knowledge-neural-orb.png') center / contain no-repeat;
+    filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 38%, transparent));
+    content: '';
+}
+
+.search-orbit {
+    z-index: 1;
+    width: var(--orbit-size);
+    transform: rotate(-21deg) scaleY(0.48);
+}
+
+.search-orbit::after {
+    position: absolute;
+    inset: 0;
+    border: 1px solid color-mix(in srgb, var(--accent) 46%, transparent);
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 3px, var(--accent-ink) 2px, transparent 5px);
+    content: '';
+}
+
+.dashboard-section {
+    margin-top: 18px;
+}
+
+.dashboard-grid,
+.status-grid {
+    display: grid;
+    gap: 12px;
+    align-items: start;
+}
+
+.dashboard-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 32%);
+}
+
+.status-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+}
+
+.status-panel > .badge {
+    margin: 8px 0 10px;
+}
+
+.group-trigger,
+.signal,
+.list-item,
+.memory-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    padding: 6px 9px;
+    color: var(--ink);
+    background-color: var(--board);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-size: 12px;
+    text-align: start;
+    cursor: pointer;
+}
+
+.group-trigger {
+    padding-inline: 5px;
+    border-color: transparent;
+    background-color: transparent;
+    font-size: 14px;
+}
+
+.group-trigger svg,
+.list-item svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    color: var(--accent-ink);
+}
+
+.signal-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.signal {
+    justify-content: space-between;
+    min-height: 34px;
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+}
+
+.signal strong {
+    color: var(--tone, var(--accent-ink));
+    font-family: var(--font-mono);
+}
+
+.tone-violet {
+    --tone: var(--syntax-func);
+}
+
+.tone-amber {
+    --tone: var(--status-running);
+}
+
+.tone-mint {
+    --tone: var(--status-success);
+}
+
+.group-trigger[aria-pressed='true'],
+.signal[aria-pressed='true'] {
+    border-color: var(--accent);
+    background-color: var(--accent-pale);
+    color: var(--accent-ink);
+}
+
+.detail-content {
+    margin-top: 10px;
+}
+
+.detail-heading,
+.detail-list > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.tone-value {
+    color: var(--tone, var(--accent-ink));
+    font-size: 12px;
+    text-align: end;
+}
+
+.tone-value b {
+    font-size: 18px;
+}
+
+.muted {
+    margin: 6px 0 0;
+    color: var(--ink-soft);
+    font-size: 12px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.detail-list {
+    margin: 10px 0;
+    font-size: 12px;
+}
+
+.detail-list > div {
+    padding: 6px 0;
+    border-top: 1px solid var(--line);
+}
+
+.detail-list dt {
+    color: var(--ink-soft);
+}
+
+.detail-list dd {
+    margin: 0;
+    text-align: end;
+    overflow-wrap: anywhere;
+}
+
+.panel-heading {
+    justify-content: space-between;
+    flex-wrap: wrap;
+}
+
+.retrieval-panel {
+    position: relative;
+    overflow: hidden;
+}
+
+.pipeline {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pipeline-step {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    padding: 7px 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background-color: var(--board);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.step-marker {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    color: var(--ink-soft);
+    background-color: var(--soft);
+    font-size: 11px;
+}
+
+.pipeline.has-result .step-marker {
+    color: var(--accent-ink);
+    background-color: var(--accent-soft);
+}
+
+.pipeline-step small,
+.hit-copy small {
+    color: var(--ink-soft);
+    font-size: 11px;
+}
+
+.panel-message {
+    margin-top: 12px;
+}
+
+.search-summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.warning {
+    color: var(--status-running);
+}
+
+.dashboard-list {
+    display: grid;
+    gap: 5px;
+    margin-top: 8px;
+}
+
+.hit-copy {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+}
+
+.hit-copy,
+.recent-copy {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.hit-copy small,
+.recent-copy {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.memory-row > span:first-child {
+    flex: 0 0 5em;
+}
+
+.memory-row strong {
+    min-width: 3ch;
+    text-align: end;
+}
+
+.memory-track {
+    flex: 1;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--soft);
+}
+
+.memory-track i {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    border-radius: inherit;
+}
+
+.memory-panel h4 {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+}
+
+@container (max-width: 820px) {
+    .dashboard-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@container (max-width: 500px) {
+    .search-art {
+        --orb-size: 78px;
+        --orbit-size: 64px;
+        position: absolute;
+        inset: 0 8px auto auto;
+        width: 88px;
+        height: 54px;
+    }
+
+    .search-panel {
+        min-height: 108px;
+    }
+
+    .status-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pipeline {
+        grid-template-columns: repeat(auto-fit, minmax(min(96px, 100%), 1fr));
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion='off']) .search-art {
+        animation: orb-reveal 700ms var(--ease-motion) both;
+    }
+
+    html:not([data-motion='off']) .search-art::after {
+        animation: orb-float 5s ease-in-out 700ms infinite;
+    }
+
+    html:not([data-motion='off']) .search-orbit::after {
+        animation: orb-orbit 7s linear infinite;
+    }
+
+    html:not([data-motion='off']) .is-searching::after {
+        position: absolute;
+        inset: 0 auto auto 0;
+        width: 40%;
+        height: 2px;
+        pointer-events: none;
+        background: linear-gradient(90deg, transparent, var(--accent), transparent);
+        content: '';
+        animation: retrieval-scan 950ms ease-in-out infinite;
+    }
+
+    html:not([data-motion='off']) .detail-content,
+    html:not([data-motion='off']) .result-list {
+        animation: detail-reveal var(--dur-slow) var(--ease-motion) both;
+    }
+
+    html:not([data-motion='off']) .pipeline.has-result .step-marker {
+        animation: step-pulse var(--dur-slow) var(--ease-motion) both;
+        animation-delay: calc(var(--step-index) * 65ms);
+    }
+
+    html:not([data-motion='off']) .spinning {
+        animation: refresh-spin 900ms linear infinite;
+    }
+}
+
+@keyframes orb-reveal {
+    from {
+        opacity: 0;
+        transform: translateX(14px) scale(0.88);
+    }
+    55% {
+        opacity: 1;
+        transform: scale(1.06);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes orb-float {
+    50% {
+        transform: translateY(-6px) rotate(-5deg);
+    }
+}
+
+@keyframes orb-orbit {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+@keyframes retrieval-scan {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(350%);
+    }
+}
+
+@keyframes detail-reveal {
+    from {
+        opacity: 0.55;
+        transform: translateY(5px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes step-pulse {
+    from {
+        box-shadow: 0 0 0 0 var(--focus-ring);
+    }
+    to {
+        box-shadow: 0 0 0 7px transparent;
+    }
+}
+
+@keyframes refresh-spin {
+    to {
+        transform: rotate(1turn);
+    }
+}

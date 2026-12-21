@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8" />
+        <!-- interactive-widget：安卓键盘弹出时压缩内容区，底部输入框不被键盘盖住 -->
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+        />
+        <meta name="color-scheme" content="light dark" />
+        <title>CoreX 传输</title>
+        <link rel="icon" href="/favicon.ico" />
+        <link rel="stylesheet" href="/static/style.css" />
+    </head>
+    <body>
+        <!--
+            顶部应用栏：品牌 + 连接状态 + 页签，整体吸顶。
+            页签集合、图标与顺序与 PC 端传输页保持一致（连接信息 / 文件收发 / 剪贴板 / 文字消息）。
+            页签放顶部而非底部固定栏：底栏会被 iOS Safari / 安卓 Chrome 的浏览器工具栏压住，
+            且与系统手势区打架；吸顶栏只依赖 sticky，浏览器地址栏收放不会错位。
+        -->
+        <header class="app-header">
+            <div class="header-inner">
+                <div class="topbar">
+                    <div class="brand">
+                        <!-- onerror 隐藏：图标资源缺失时不留破图（页面本身仍可用） -->
+                        <img
+                            class="brand-logo"
+                            src="/logo.png"
+                            alt=""
+                            onerror="this.hidden = true"
+                        />
+                        <span class="brand-name">CoreX 传输</span>
+                    </div>
+                    <div class="conn" id="conn">
+                        <span class="dot"></span>
+                        <span id="conn-text">连接中</span>
+                    </div>
+                </div>
+                <nav class="tabs" role="tablist">
+                    <button class="tab is-active" data-tab="info" data-icon="link" role="tab">
+                        连接信息
+                    </button>
+                    <button class="tab" data-tab="files" data-icon="folderOpen" role="tab">
+                        文件收发
+                    </button>
+                    <button class="tab" data-tab="clipboard" data-icon="clipboard" role="tab">
+                        剪贴板
+                    </button>
+                    <button class="tab" data-tab="messages" data-icon="message" role="tab">
+                        文字消息
+                    </button>
+                </nav>
+            </div>
+        </header>
+
+        <!-- 操作提示浮层（成功 / 失败，固定在底部，由脚本控制显隐与文案） -->
+        <div class="toast" id="toast" role="status" hidden></div>
+
+        <!-- 访问密码（服务端开启 PIN 时展示） -->
+        <div class="gate" id="gate" hidden>
+            <div class="gate-card">
+                <h2>需要访问密码</h2>
+                <p>电脑端开启了访问密码，请输入 6 位数字</p>
+                <input
+                    id="pin-input"
+                    class="input"
+                    type="tel"
+                    inputmode="numeric"
+                    maxlength="6"
+                    placeholder="6 位数字"
+                />
+                <p class="gate-error" id="gate-error" hidden></p>
+                <button class="btn primary block" id="pin-submit">进入</button>
+            </div>
+        </div>
+
+        <main class="content">
+            <!-- 连接信息：与 PC 端同名页签，展示本次连接的电脑 / 本机 / 地址 / 状态 -->
+            <section class="tab-panel is-active" id="panel-info">
+                <div class="card">
+                    <div class="card-head">
+                        <h2 class="card-title">连接信息</h2>
+                        <button class="btn ghost sm card-action" id="refresh-info">刷新</button>
+                    </div>
+                    <ul class="info-list">
+                        <li>
+                            <span class="info-k">电脑</span>
+                            <span class="info-v" id="info-server">—</span>
+                        </li>
+                        <li>
+                            <span class="info-k">本机</span>
+                            <span class="info-v" id="info-device">—</span>
+                        </li>
+                        <li>
+                            <span class="info-k">地址</span>
+                            <span class="info-v info-mono" id="info-url">—</span>
+                        </li>
+                        <li>
+                            <span class="info-k">状态</span>
+                            <span class="info-v" id="info-status">连接中</span>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- 文件收发：收件箱（电脑发来的，可下载）/ 发件箱（上传 + 浏览电脑文件） -->
+            <section class="tab-panel" id="panel-files">
+                <div class="card">
+                    <div class="card-head">
+                        <h2 class="card-title">文件收发</h2>
+                        <div class="tabs tabs-sm" id="file-switch">
+                            <button class="tab is-active" data-view="inbox" data-icon="download">
+                                收件箱
+                            </button>
+                            <button class="tab" data-view="outbox" data-icon="upload">
+                                发件箱
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="file-view-inbox">
+                        <ul class="file-list" id="inbox-list"></ul>
+                    </div>
+
+                    <div id="file-view-outbox" hidden>
+                        <label class="pick">
+                            <input type="file" id="file-input" multiple hidden />
+                            <span>选择文件上传到电脑</span>
+                        </label>
+                        <ul class="upload-list" id="upload-list"></ul>
+
+                        <div class="sub-head">电脑上的文件</div>
+                        <div id="browse-nav">
+                            <div class="tabs tabs-sm" id="root-switch">
+                                <button
+                                    class="tab is-active"
+                                    data-root="transfer"
+                                    data-path=""
+                                    data-icon="folderOpen"
+                                >
+                                    传输目录
+                                </button>
+                                <button
+                                    class="tab"
+                                    data-root="files"
+                                    data-path=""
+                                    data-icon="folder"
+                                >
+                                    文件管理
+                                </button>
+                            </div>
+                            <div class="crumb" id="crumb" hidden></div>
+                        </div>
+                        <ul class="file-list" id="browse-list"></ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 剪贴板：电脑剪贴板 / 手机剪贴板两个子页签 -->
+            <section class="tab-panel" id="panel-clipboard">
+                <div class="card">
+                    <div class="card-head">
+                        <h2 class="card-title">剪贴板</h2>
+                        <div class="tabs tabs-sm" id="clip-switch">
+                            <button class="tab is-active" data-view="pc" data-icon="laptop">
+                                电脑剪贴板
+                            </button>
+                            <button class="tab" data-view="mobile" data-icon="cellphone">
+                                手机剪贴板
+                            </button>
+                        </div>
+                        <button class="btn ghost sm card-action" id="refresh-pc">刷新</button>
+                    </div>
+
+                    <div id="clip-view-pc">
+                        <pre class="clip-text" id="pc-clipboard">读取中…</pre>
+                        <div class="row">
+                            <button class="btn" id="copy-pc">复制</button>
+                        </div>
+                        <div class="sub-head">最近收到</div>
+                        <ul class="msg-list history-list" id="clip-history-pc"></ul>
+                    </div>
+
+                    <div id="clip-view-mobile" hidden>
+                        <textarea
+                            id="mobile-clipboard"
+                            class="input area"
+                            rows="5"
+                            placeholder="长按粘贴内容，或点下方「读取剪贴板」"
+                        ></textarea>
+                        <div class="row">
+                            <button class="btn" id="read-clipboard">读取剪贴板</button>
+                            <button class="btn primary" id="send-clipboard">发送</button>
+                        </div>
+                        <div class="sub-head">最近发出</div>
+                        <ul class="msg-list history-list" id="clip-history-mobile"></ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 文字消息：消息列表 / 发送两个子页签 -->
+            <section class="tab-panel" id="panel-messages">
+                <div class="card">
+                    <div class="card-head">
+                        <h2 class="card-title">文字消息</h2>
+                        <div class="tabs tabs-sm" id="msg-switch">
+                            <button class="tab is-active" data-view="list" data-icon="message">
+                                消息
+                            </button>
+                            <button class="tab" data-view="send" data-icon="send">发送</button>
+                        </div>
+                    </div>
+
+                    <div id="msg-view-list">
+                        <ul class="msg-list msg-thread" id="message-list"></ul>
+                    </div>
+
+                    <div id="msg-view-send" hidden>
+                        <textarea
+                            id="message-input"
+                            class="input area"
+                            rows="6"
+                            maxlength="2000"
+                            placeholder="输入要发送到这台电脑的文字…"
+                        ></textarea>
+                        <button class="btn primary block" id="send-message">发送</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <script src="/static/app.js"></script>
+    </body>
+</html>

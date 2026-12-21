@@ -1,0 +1,406 @@
+/*
+ * 内嵌插件页面设计令牌（Design Tokens）
+ * ============================================================
+ * 唯一事实源：src/renderer/src/assets/main.css 的 :root / :root[data-theme='dark']。
+ * 宿主与插件页面属于不同的文档（corex-plugin:// iframe），CSS 变量不会继承，
+ * 因此每个内嵌插件的 page/ 目录都要带一份本文件，并在页面里最先引入：
+ *
+ *     <link rel="stylesheet" href="tokens.css" />
+ *     <link rel="stylesheet" href="app.css" />   <!-- 只写组件样式，颜色/圆角/阴影一律引用令牌 -->
+ *
+ * 使用约定：
+ * 1. 禁止在组件样式里硬编码颜色、圆角、阴影、时长——一律用 var(--xxx)。
+ * 2. 双主题由 <html data-theme="light|dark"> 驱动；插件页面「自动」模式应跟随宿主下发
+ *    的 theme 消息（宿主未下发时按 prefers-color-scheme）。
+ * 3. 禁止使用原生表单控件外观（<select>、<input type=checkbox> 等）：
+ *    下拉用「按钮 + 自绘弹层（role=listbox）」，开关用 .switch，输入框用 .field。
+ * 4. 脚本可直接读取令牌做联动（如 getComputedStyle(el).getPropertyValue('--accent')）。
+ * ============================================================
+ */
+
+:root {
+    /* ---- 浅色主题（默认）---- */
+    color-scheme: light;
+
+    /* 画布 / 导航底色（二者一致，让导航融入画布） */
+    --bg: #f5f6f8;
+    --side: #f5f6f8;
+
+    /* 面板与卡片表面 */
+    --board: #ffffff;
+    --card: #fbfcfe;
+    --soft: #f0f2f5;
+
+    /* 文字三级 */
+    --ink: #14161a;
+    --ink-soft: #5b6472;
+    --ink-faint: #8b95a3;
+
+    /* 强调色（蓝）：主按钮 / 激活 / 关键状态 */
+    --accent: #2b6cff;
+    --accent-ink: #1e4fd8;
+    --accent-soft: #dfe9ff;
+    --accent-pale: #eff5ff;
+    --accent-deep: #1f57e0;
+    --on-accent: #ffffff;
+    --danger: #e5484d;
+
+    /* 描边（细分隔线） */
+    --line: #e4e7ec;
+    --line-strong: #d3d8e0;
+
+    /* 圆角（面板 18 / 卡片 12 / 控件 8） */
+    --radius-board: 18px;
+    --radius-card: 12px;
+    --radius: 12px;
+    --radius-sm: 8px;
+
+    /* 阴影（扁平：仅浮层 / 弹窗使用，卡片不加阴影） */
+    --shadow: 0 12px 34px -12px rgba(16, 24, 40, 0.22), 0 2px 6px rgba(16, 24, 40, 0.06);
+    --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px -12px rgba(16, 24, 40, 0.12);
+
+    /* 黑色强调卡片 */
+    --black-card: #14161a;
+
+    /* ---- 语义控件令牌 ---- */
+    --surface-raised: #ffffff;
+    --surface-inset: #f0f2f5;
+    --on-surface-hover: rgba(20, 22, 26, 0.05);
+    --surface-pressed: rgba(20, 22, 26, 0.09);
+    --button-bg: #ffffff;
+    --chip-bg: #f0f2f5;
+    --scroll-thumb: #d3d8e0;
+    --success: #2f9e6b;
+    --success-tint: rgba(47, 158, 107, 0.12);
+    --success-border: rgba(47, 158, 107, 0.3);
+    --running: #c98a2d;
+    --running-tint: rgba(201, 138, 45, 0.12);
+    --running-border: rgba(201, 138, 45, 0.32);
+    --danger-tint: rgba(229, 72, 77, 0.1);
+    --danger-border: rgba(229, 72, 77, 0.32);
+    --chip-border-soft: rgba(43, 108, 255, 0.2);
+    --btn-primary-text: #ffffff;
+    --focus-ring: rgba(43, 108, 255, 0.5);
+    --input-bg: #ffffff;
+    --overlay: rgba(12, 14, 18, 0.42);
+    --selection-bg: rgba(43, 108, 255, 0.5);
+
+    /* 代码语法高亮（GitHub Light） */
+    --syntax-keyword: #cf222e;
+    --syntax-string: #0a3069;
+    --syntax-number: #0550ae;
+    --syntax-comment: #6e7781;
+    --syntax-func: #8250df;
+    --syntax-property: #116329;
+    --syntax-type: #953800;
+    --syntax-operator: #0550ae;
+    --syntax-variable: #24292f;
+    --syntax-heading: #0550ae;
+    --syntax-link: #0969da;
+    --syntax-meta: #57606a;
+    --syntax-escape: #cf222e;
+    --syntax-invalid: #82071e;
+
+    /* 字体（宿主用 Maple Mono CN；插件页面无法加载宿主字体文件，装了就生效、否则回落系统字体） */
+    --font-sans:
+        'Maple Mono CN', 'Inter', -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
+        system-ui, sans-serif;
+    --font-mono: 'Maple Mono CN', 'SFMono-Regular', 'Cascadia Code', Consolas, monospace;
+
+    /* 动效（唯一缓出曲线 + 四档时长） */
+    --ease-motion: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --dur-quick: 0.2s;
+    --dur-fast: 0.15s;
+    --dur-base: 0.24s;
+    --dur-slow: 0.4s;
+}
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
+
+    --bg: #1e1e20;
+    --side: #1e1e20;
+    --board: #252527;
+    --card: #2c2c2f;
+    --soft: #353538;
+
+    --ink: #ededf0;
+    --ink-soft: #b5b5ba;
+    --ink-faint: #8c8c92;
+
+    --accent: #4a88f7;
+    --accent-ink: #9bbcff;
+    --accent-soft: #303c50;
+    --accent-pale: #2b303a;
+    --accent-deep: #6098f8;
+    --on-accent: #ffffff;
+    --danger: #f75464;
+
+    --line: #3c3c40;
+    --line-strong: #505054;
+
+    --shadow: 0 14px 40px -14px rgba(0, 0, 0, 0.8), 0 2px 8px rgba(0, 0, 0, 0.5);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 28px -14px rgba(0, 0, 0, 0.7);
+    --black-card: #151517;
+
+    --surface-raised: #2c2c2f;
+    --surface-inset: #1e1e20;
+    --on-surface-hover: rgba(255, 255, 255, 0.06);
+    --surface-pressed: rgba(255, 255, 255, 0.12);
+    --button-bg: #2c2c2f;
+    --chip-bg: #353538;
+    --scroll-thumb: #505054;
+    --success: #62b543;
+    --success-tint: rgba(98, 181, 67, 0.16);
+    --success-border: rgba(98, 181, 67, 0.36);
+    --running: #e8a33d;
+    --running-tint: rgba(232, 163, 61, 0.16);
+    --running-border: rgba(232, 163, 61, 0.38);
+    --danger-tint: rgba(247, 84, 100, 0.16);
+    --danger-border: rgba(247, 84, 100, 0.36);
+    --chip-border-soft: rgba(74, 136, 247, 0.34);
+    --btn-primary-text: #ffffff;
+    --focus-ring: rgba(74, 136, 247, 0.6);
+    --input-bg: #2c2c2f;
+    --overlay: rgba(0, 0, 0, 0.55);
+    --selection-bg: rgba(74, 136, 247, 0.5);
+
+    --syntax-keyword: #ff7b72;
+    --syntax-string: #a5d6ff;
+    --syntax-number: #79c0ff;
+    --syntax-comment: #8b949e;
+    --syntax-func: #d2a8ff;
+    --syntax-property: #7ee787;
+    --syntax-type: #ffa657;
+    --syntax-operator: #79c0ff;
+    --syntax-variable: #f0f6fc;
+    --syntax-heading: #79c0ff;
+    --syntax-link: #58a6ff;
+    --syntax-meta: #8b949e;
+    --syntax-escape: #ffa198;
+    --syntax-invalid: #f85149;
+}
+
+/* ---------- 基础重置（令牌驱动，插件页面共用） ---------- */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    color: var(--ink);
+    background: transparent;
+}
+
+/* hidden 属性优先级要高于组件自身的 display 规则 */
+[hidden] {
+    display: none !important;
+}
+
+::selection {
+    background: var(--selection-bg);
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 6px;
+    background: var(--scroll-thumb);
+    background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--line-strong);
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* ---------- 通用控件（与宿主同名同观感，插件页面可直接复用） ---------- */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--button-bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background var(--dur-fast) var(--ease-motion),
+        border-color var(--dur-fast) var(--ease-motion),
+        color var(--dur-fast) var(--ease-motion),
+        transform var(--dur-fast) var(--ease-motion);
+}
+
+.btn:hover:not(:disabled) {
+    border-color: var(--line-strong);
+    background: var(--on-surface-hover);
+}
+
+.btn:active:not(:disabled) {
+    background: var(--surface-pressed);
+    transform: scale(0.97);
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn.primary {
+    border-color: transparent;
+    background: var(--accent);
+    color: var(--btn-primary-text);
+}
+
+.btn.primary:hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--accent-deep);
+}
+
+.btn.ghost {
+    color: var(--ink-soft);
+}
+
+.btn.tiny {
+    height: 27px;
+    padding: 3px 10px;
+    font-size: 11px;
+}
+
+.field {
+    width: 100%;
+    height: 32px;
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface-inset);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    transition:
+        border-color var(--dur-fast) var(--ease-motion),
+        background var(--dur-fast) var(--ease-motion),
+        box-shadow var(--dur-fast) var(--ease-motion);
+}
+
+.field:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--board);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.field::placeholder {
+    color: var(--ink-faint);
+}
+
+textarea.field {
+    height: auto;
+    padding: 6px 10px;
+    line-height: 1.6;
+    resize: vertical;
+}
+
+/* 数字输入去掉原生步进器（外观统一由令牌负责） */
+.field[type='number']::-webkit-outer-spin-button,
+.field[type='number']::-webkit-inner-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+}
+
+.field[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+/* 扁平开关（替代原生 checkbox）：关闭灰底，开启蓝色实底 */
+.switch {
+    position: relative;
+    flex: none;
+    width: 38px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: var(--line-strong);
+    cursor: pointer;
+    transition: background var(--dur-fast) var(--ease-motion);
+}
+
+.switch.is-on {
+    background: var(--accent);
+}
+
+.switch:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.switch-knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.24);
+    transition: transform var(--dur-base) var(--ease-motion);
+}
+
+.switch.is-on .switch-knob {
+    transform: translateX(16px);
+}
+
+/* 状态芯片 */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.badge.ok {
+    border: 1px solid var(--success-border);
+    background: var(--success-tint);
+    color: var(--success);
+}
+
+.badge.warn {
+    border: 1px solid var(--running-border);
+    background: var(--running-tint);
+    color: var(--running);
+}
+
+.badge.err {
+    border: 1px solid var(--danger-border);
+    background: var(--danger-tint);
+    color: var(--danger);
+}

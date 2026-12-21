@@ -1,0 +1,5 @@
+# 脚手架格式化配置
+singleQuote: true
+semi: false
+printWidth: 100
+trailingComma: none

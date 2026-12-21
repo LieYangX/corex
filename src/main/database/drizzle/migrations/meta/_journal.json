@@ -1,0 +1,111 @@
+{
+    "version": "7",
+    "dialect": "sqlite",
+    "entries": [
+        {
+            "idx": 0,
+            "version": "6",
+            "when": 1787224403728,
+            "tag": "0000_worthless_robin_chapel",
+            "breakpoints": true
+        },
+        {
+            "idx": 1,
+            "version": "6",
+            "when": 1787281586578,
+            "tag": "0001_cultured_dreadnoughts",
+            "breakpoints": true
+        },
+        {
+            "idx": 2,
+            "version": "6",
+            "when": 1787298428080,
+            "tag": "0002_solid_loki",
+            "breakpoints": true
+        },
+        {
+            "idx": 3,
+            "version": "6",
+            "when": 1787415236105,
+            "tag": "0003_thick_phantom_reporter",
+            "breakpoints": true
+        },
+        {
+            "idx": 4,
+            "version": "6",
+            "when": 1787415274108,
+            "tag": "0004_flat_exiles",
+            "breakpoints": true
+        },
+        {
+            "idx": 5,
+            "version": "6",
+            "when": 1787423273792,
+            "tag": "0005_melodic_goblin_queen",
+            "breakpoints": true
+        },
+        {
+            "idx": 6,
+            "version": "6",
+            "when": 1787424616866,
+            "tag": "0006_clear_oracle",
+            "breakpoints": true
+        },
+        {
+            "idx": 7,
+            "version": "6",
+            "when": 1787539723917,
+            "tag": "0007_giant_black_tarantula",
+            "breakpoints": true
+        },
+        {
+            "idx": 8,
+            "version": "6",
+            "when": 1787570299798,
+            "tag": "0008_pretty_giant_girl",
+            "breakpoints": true
+        },
+        {
+            "idx": 9,
+            "version": "6",
+            "when": 1787708707012,
+            "tag": "0009_material_doctor_octopus",
+            "breakpoints": true
+        },
+        {
+            "idx": 10,
+            "version": "6",
+            "when": 1787725812074,
+            "tag": "0010_harsh_caretaker",
+            "breakpoints": true
+        },
+        {
+            "idx": 11,
+            "version": "6",
+            "when": 1788007073784,
+            "tag": "0011_careless_hemingway",
+            "breakpoints": true
+        },
+        {
+            "idx": 12,
+            "version": "6",
+            "when": 1788019559817,
+            "tag": "0014_kb_doc_links_source_mtime",
+            "breakpoints": true
+        },
+        {
+            "idx": 13,
+            "version": "6",
+            "when": 1788023103204,
+            "tag": "0015_kb_split_vectors_chunks",
+            "breakpoints": true
+        },
+        {
+            "idx": 14,
+            "version": "6",
+            "when": 1788027659961,
+            "tag": "0016_kb_files_skip_reason",
+            "breakpoints": true
+        }
+    ]
+}

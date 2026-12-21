@@ -1,0 +1,809 @@
+/*
+ * CoreX 传输 · 手机端样式
+ *
+ * 与桌面端保持同一视觉语言（暖浅灰画布 + 白色扁平圆角卡片 + 单一蓝色强调），
+ * 但令牌值在此内联写死：手机页不依赖渲染层的 main.css，也不经构建流程。
+ *
+ * 布局约定（适配手机浏览器动态工具栏）：
+ * · 页签在顶部、随品牌栏一起 sticky 吸顶，不用底部固定栏——底栏会被 iOS Safari /
+ *   安卓 Chrome 的浏览器工具栏压住，还与系统手势区打架。
+ * · 不使用 100vh：动态工具栏收放时 vh 不变会导致内容被截；高度改用 dvh / svh，
+ *   底部的系统手势条用 env(safe-area-inset-bottom) 让位。
+ * · 键盘弹出用 viewport 的 interactive-widget=resizes-content 压缩内容区。
+ * · 宽度自适应：窄屏单列满宽，宽屏（平板 / 桌面浏览器）内容限宽居中并转双列。
+ */
+
+:root {
+    --bg: #f2f1f0;
+    --card: #ffffff;
+    --soft: #f4f4f3;
+    --line: #e7e6e5;
+    --line-strong: #d8d7d5;
+    --ink: #242426;
+    --ink-soft: #737276;
+    --ink-faint: #a2a0a2;
+    --accent: #2563eb;
+    --accent-soft: #dbeafe;
+    --success: #2f9e6b;
+    --danger: #e5484d;
+    --radius: 16px;
+    --radius-sm: 10px;
+    /* 内容区最大宽度（宽屏居中，避免一行拉得过长） */
+    --content-max: 760px;
+    /* 动效令牌：与桌面端 main.css 同名同值，保持同一套动效语言 */
+    --ease-motion: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-fast: 0.3s;
+    --dur-base: 0.44s;
+    color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #19191d;
+        --card: #252529;
+        --soft: #303035;
+        --line: #3b3a40;
+        --line-strong: #4d4c53;
+        --ink: #f1eff1;
+        --ink-soft: #b5b1b7;
+        --ink-faint: #858188;
+        --accent: #60a5fa;
+        --accent-soft: #1e3a5f;
+        --success: #58c792;
+        --danger: #fb7078;
+        color-scheme: dark;
+    }
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/*
+ * hidden 属性必须真正隐藏元素：.gate 等类自带 display:flex，
+ * 作者样式表优先级高于 UA 的 [hidden]{display:none}，不显式声明会「藏不住」
+ * （表现为密码遮罩常驻、输入后无任何变化）。
+ */
+[hidden] {
+    display: none !important;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    /* dvh 跟随浏览器工具栏收放；vh 作旧浏览器兜底 */
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family:
+        -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    /* 底部只留系统手势条 + 一点呼吸空间：没有底栏要避让了 */
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ---------------------------------------------------------------- 顶部应用栏 */
+
+/*
+ * 吸顶栏用白色（而非画布灰）：页签轨道是 --soft 深灰，
+ * 若顶栏也是灰底，轨道与背景几乎同色、分不出控件边界。
+ */
+.app-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    /* 吸顶栏自身让开刘海 / 灵动岛 / 状态栏 */
+    padding-top: env(safe-area-inset-top, 0px);
+    border-bottom: 1px solid var(--line);
+    background: var(--card);
+    /* 横向也留安全区内边距（横屏时避开圆角与挖孔） */
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+}
+
+.header-inner {
+    max-width: var(--content-max);
+    margin: 0 auto;
+}
+
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px 8px;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+}
+
+.brand-logo {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    object-fit: contain;
+}
+
+.brand-name {
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.conn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+}
+
+.conn .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ink-faint);
+}
+
+.conn.is-online .dot {
+    background: var(--success);
+}
+
+.conn.is-offline .dot {
+    background: var(--danger);
+}
+
+/*
+ * 页签：程序内统一的分段控件风格——柔和轨道 + 白色激活胶囊。
+ * 与桌面端（设置页 / 传输页）同一套观感，跨端心智一致。
+ */
+.tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    background: var(--soft);
+}
+
+/* 顶栏里的分段控件自带左右外边距；卡片内复用时不带 */
+.app-header .tabs {
+    margin: 0 16px 10px;
+}
+
+/* 卡片头里的子页签：紧凑尺寸，宽度按内容（不占满整行） */
+.tabs-sm {
+    flex: 0 1 auto;
+    gap: 2px;
+    padding: 3px;
+}
+
+.tabs-sm .tab {
+    min-height: 28px;
+    padding: 0 10px;
+    font-size: 12px;
+}
+
+#browse-nav {
+    margin-bottom: 12px;
+}
+
+#browse-nav .crumb {
+    margin-top: 8px;
+}
+
+.tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+    min-height: 36px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 13px;
+    font-family: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background var(--dur-fast) var(--ease-motion),
+        border-color var(--dur-fast) var(--ease-motion),
+        color var(--dur-fast) var(--ease-motion);
+}
+
+.tab-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.tab.is-active {
+    border-color: var(--line);
+    background: var(--card);
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.tab:active:not(.is-active) {
+    color: var(--ink);
+}
+
+/* ---------------------------------------------------------------- 提示条与遮罩 */
+
+/*
+ * 操作提示浮层：固定在底部居中，页面滚到哪都看得见。
+ * 深色药丸（浅色主题下为墨色、深色主题下为浅色），与页面卡片明显区分。
+ */
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    max-width: calc(100vw - 48px);
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: center;
+    /* 不拦点击：提示浮层下方的内容仍可操作 */
+    pointer-events: none;
+    transform: translateX(-50%);
+    animation: toast-in var(--dur-base) var(--ease-motion);
+}
+
+.toast.is-error {
+    background: var(--danger);
+    color: #fff;
+}
+
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        transform: translateX(-50%) translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
+}
+
+.gate {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    background: var(--bg);
+}
+
+.gate-card {
+    width: 100%;
+    max-width: 340px;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+}
+
+.gate-card h2 {
+    margin: 0 0 6px;
+    font-size: 17px;
+}
+
+.gate-card p {
+    margin: 0 0 16px;
+    color: var(--ink-soft);
+    font-size: 13px;
+}
+
+.gate-card .input {
+    margin-bottom: 12px;
+}
+
+/* 密码错误提示（校验失败时展示，成功后清空） */
+.gate-error {
+    margin: -4px 0 12px;
+    color: var(--danger);
+    font-size: 13px;
+}
+
+/* ---------------------------------------------------------------- 内容区 */
+
+.content {
+    max-width: var(--content-max);
+    margin: 0 auto;
+    padding: 14px 16px 0;
+    padding-inline: calc(16px + env(safe-area-inset-left, 0px))
+        calc(16px + env(safe-area-inset-right, 0px));
+}
+
+.tab-panel {
+    display: none;
+}
+
+.tab-panel.is-active {
+    display: block;
+}
+
+.card {
+    margin-bottom: 14px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+}
+
+/*
+ * 卡片头：与 PC 端面板头同构——左侧标题，中间子页签，右侧操作。
+ * 窄屏放不下时换行，不让标题被压缩。
+ */
+.card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.card-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink-soft);
+}
+
+.card-action {
+    margin-left: auto;
+}
+
+/* 卡片内的小节标题（最近收到 / 电脑上的文件） */
+.sub-head {
+    margin: 16px 0 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-faint);
+}
+
+.sub-head + .msg-list,
+.sub-head + .file-list {
+    margin-top: 4px;
+}
+
+/* 连接信息：键值行 */
+.info-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.info-list li {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 9px 0;
+    border-top: 1px solid var(--line);
+}
+
+.info-list li:first-child {
+    border-top: none;
+}
+
+.info-k {
+    flex-shrink: 0;
+    width: 48px;
+    font-size: 13px;
+    color: var(--ink-faint);
+}
+
+.info-v {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    word-break: break-all;
+}
+
+.info-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+}
+
+/* ---------------------------------------------------------------- 控件
+
+   按钮体系（全站只用这三档，避免同类操作长相不一）：
+   · .btn.primary —— 主操作：实心强调色（发送 / 进入）
+   · .btn         —— 常规操作：柔和底色（下载 / 复制 / 刷新 / 读取剪贴板）
+   · .btn.ghost   —— 弱操作：透明底无边框（次级导航 / 取消）
+   · .btn.sm      —— 紧凑尺寸：行内按钮（列表下载 / 面包屑）
+*/
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 42px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: var(--soft);
+    color: var(--ink);
+    font-size: 15px;
+    font-family: inherit;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background var(--dur-fast) var(--ease-motion),
+        color var(--dur-fast) var(--ease-motion),
+        opacity var(--dur-fast) var(--ease-motion);
+}
+
+.btn.primary {
+    background: var(--accent);
+    color: #fff;
+}
+
+.btn.ghost {
+    background: transparent;
+    color: var(--ink-soft);
+}
+
+/* 紧凑尺寸：列表行内与面包屑 */
+.btn.sm {
+    min-height: 34px;
+    padding: 0 13px;
+    border-radius: 9px;
+    font-size: 13px;
+}
+
+.btn.block {
+    display: flex;
+    width: 100%;
+}
+
+/* 触屏无 hover，用按下反馈替代 */
+.btn:active:not(:disabled) {
+    opacity: 0.68;
+}
+
+.btn:disabled {
+    opacity: 0.45;
+}
+
+.btn-icon {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+}
+
+.btn.sm .btn-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.input {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--card);
+    color: var(--ink);
+    /* 16px 以下 iOS 聚焦时会自动放大页面 */
+    font-size: 16px;
+    font-family: inherit;
+}
+
+.input:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.input.area {
+    resize: vertical;
+    min-height: 96px;
+}
+
+.row {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.row .btn {
+    flex: 1;
+    min-width: 0;
+}
+
+.pick {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 88px;
+    border: 1px dashed var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--soft);
+    color: var(--accent);
+    font-size: 15px;
+    cursor: pointer;
+}
+
+/* ---------------------------------------------------------------- 列表 */
+
+.upload-list,
+.file-list,
+.msg-list {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.file-list li,
+.upload-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 0;
+    border-top: 1px solid var(--line);
+}
+
+.file-list li:first-child,
+.upload-list li:first-child {
+    border-top: none;
+}
+
+.file-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.file-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.file-meta {
+    color: var(--ink-faint);
+    font-size: 12px;
+}
+
+.file-list .btn {
+    flex-shrink: 0;
+}
+
+.dir-item {
+    cursor: pointer;
+}
+
+.dir-item .file-name {
+    color: var(--accent);
+    font-weight: 500;
+}
+
+/* 剪贴板历史：条目要有分隔，否则多行文本会糊成一团 */
+.history-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 0;
+    border-top: 1px solid var(--line);
+}
+
+.history-list li:first-child {
+    border-top: none;
+}
+
+/* 剪贴板内容可能多行：最多显示三行，行高统一，超出省略 */
+.history-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+.empty {
+    padding: 16px 0;
+    color: var(--ink-faint);
+    font-size: 13px;
+    text-align: center;
+}
+
+/* 面包屑：小号描边按钮，最后一段是当前位置（强调色 + 加粗） */
+.crumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+.crumb button {
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--ink-soft);
+    font-size: 12.5px;
+    font-family: inherit;
+    cursor: pointer;
+    transition:
+        background var(--dur-fast) var(--ease-motion),
+        color var(--dur-fast) var(--ease-motion);
+}
+
+.crumb button:active {
+    opacity: 0.68;
+}
+
+.crumb button.is-current {
+    border-color: transparent;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.crumb .crumb-sep {
+    color: var(--ink-faint);
+    font-size: 12px;
+}
+
+/* 上传进度 */
+.progress {
+    height: 6px;
+    margin-top: 6px;
+    border-radius: 3px;
+    background: var(--soft);
+    overflow: hidden;
+}
+
+.progress span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transition: width var(--dur-fast) var(--ease-motion);
+}
+
+/* ---------------------------------------------------------------- 剪贴板 */
+
+.clip-text {
+    max-height: 200px;
+    margin: 0;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    background: var(--soft);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 14px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow: auto;
+}
+
+/* ---------------------------------------------------------------- 消息 */
+
+.msg-thread {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+/*
+ * 气泡与智能体对话的用户气泡同一套：白底 + 描边 + 非对称圆角（尾角指向发送方）。
+ * 收到的一侧用柔和底色区分，其余尺寸/字号/行高完全对齐。
+ */
+.msg {
+    max-width: 80%;
+    padding: 9px 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px 14px 14px 4px;
+    background: var(--soft);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.6;
+    word-break: break-word;
+    white-space: pre-wrap;
+}
+
+.msg.is-mine {
+    align-self: flex-end;
+    border-color: var(--line-strong);
+    border-radius: 14px 14px 4px 14px;
+    background: var(--card);
+}
+
+.msg-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.msg .time {
+    font-size: 11px;
+    color: var(--ink-faint);
+}
+
+.msg-copy {
+    display: inline-flex;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--ink-faint);
+    cursor: pointer;
+}
+
+.msg-copy .btn-icon {
+    width: 13px;
+    height: 13px;
+}
+
+/*
+ * 子页签的间距由所在 .card-head 统一给出，这里不再单独加下边距——
+ * 卡片头是 flex 行，子元素多出的下边距会撑高整行、并把页签顶得比标题偏上。
+ */
+
+/* 发送视图：输入域靠上排布（不居中），与列表视图保持同一阅读起点 */
+#msg-view-send {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#msg-view-send .input.area {
+    min-height: 148px;
+    line-height: 1.6;
+}
+
+/* ---------------------------------------------------------------- 宽屏适配 */
+
+/* 平板 / 桌面浏览器：加宽容器并转双列，避免卡片一行拉满整屏 */
+@media (min-width: 900px) {
+    :root {
+        --content-max: 1040px;
+    }
+
+    /* 顶栏页签限宽：等宽分段控件在宽屏会被拉得很长 */
+    .app-header .tabs {
+        max-width: 560px;
+    }
+
+    .pick {
+        min-height: 104px;
+    }
+}
+
+/* 无障碍：动态效果跟随系统偏好（对齐桌面端 main.css 的全局处理） */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>插件页面</title>
+        <!--
+            设计令牌 + 通用页面样式（必引）：宿主随包提供（corex-plugin://__sdk__/），
+            事实源分别是 src/renderer/src/assets/main.css 与 plugins/_sdk/kit.css。
+            规则：
+            1. 颜色 / 圆角 / 阴影 / 动效一律用 var(--xxx)，禁止硬编码；
+            2. 禁止原生控件外观：下拉用「按钮 + 自绘弹层（role=listbox）」，开关用 .switch，输入用 .field；
+            3. 主题由宿主注入（kit 会把 html[data-theme] 改成与宿主一致），不要在页面里自己跟随系统。
+        -->
+        <link rel="stylesheet" href="corex-plugin://__sdk__/tokens.css?v=3" />
+        <link rel="stylesheet" href="corex-plugin://__sdk__/kit.css?v=3" />
+        <style>
+            /* 插件页面自身的组件样式（只写布局与组件差异，颜色全部走令牌） */
+            body {
+                padding: 16px 18px;
+            }
+
+            .panel {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                padding: 14px 16px;
+                border: 1px solid var(--line);
+                border-radius: var(--radius-card);
+                background: var(--board);
+            }
+
+            .title {
+                margin: 0;
+                font-size: 13px;
+                font-weight: 600;
+                color: var(--ink);
+            }
+
+            .hint {
+                margin: 0;
+                font-size: 12px;
+                color: var(--ink-faint);
+            }
+
+            .row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-top: 4px;
+            }
+
+            .field.demo {
+                max-width: 320px;
+            }
+        </style>
+    </head>
+    <body>
+        <section class="panel">
+            <h1 class="title">插件页面</h1>
+            <p class="hint" id="hint">点击下方按钮，向插件主进程发起一次 status 调用。</p>
+            <input class="field demo" type="text" placeholder="输入框统一用 .field（令牌样式）" />
+            <div class="row">
+                <button class="btn primary" id="ping" type="button">调用插件</button>
+                <button class="btn ghost" id="cfg" type="button">读取设置</button>
+            </div>
+        </section>
+
+        <!-- 页面 SDK：宿主随包提供，负责 ready / 主题 / call / bridge 全部协议细节 -->
+        <script src="corex-plugin://__sdk__/kit.js?v=3"></script>
+        <script>
+            const hint = document.getElementById('hint')
+
+            // ready 后拿到插件信息（key / name / permissions / config …）
+            kit.ready().then((info) => {
+                hint.textContent = `已连接：${info.name} v${info.version}（主题 ${kit.theme}）`
+            })
+
+            document.getElementById('ping').addEventListener('click', async () => {
+                try {
+                    const result = await kit.call('status', {})
+                    hint.textContent = '插件返回：' + JSON.stringify(result)
+                } catch (error) {
+                    hint.textContent = '调用失败：' + error.message
+                }
+            })
+
+            // 插件自己的设置示例：存在插件私有存储里（manifest 声明 storage 权限），宿主不参与
+            document.getElementById('cfg').addEventListener('click', async () => {
+                try {
+                    const settings = (await kit.storage.get('settings')) || {}
+                    hint.textContent = '当前设置：' + JSON.stringify(settings)
+                } catch (error) {
+                    hint.textContent = '读取设置失败：' + error.message
+                }
+            })
+        </script>
+    </body>
+</html>

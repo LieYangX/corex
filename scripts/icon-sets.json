@@ -1,0 +1,37 @@
+{
+    "kpi": {
+        "src": "C:/Users/lieyang/Desktop/Seedream-Images/2026-09-24",
+        "icons": [
+            { "file": "seedream_1790253681_1.png", "name": "task", "key": "green" },
+            { "file": "seedream_1790253742_1.png", "name": "pending", "key": "green" },
+            { "file": "seedream_1790253777_1.png", "name": "running", "key": "green" },
+            { "file": "seedream_1790253816_1.png", "name": "cancelled", "key": "green" },
+            { "file": "seedream_1790253855_1.png", "name": "flow", "key": "green" },
+            { "file": "seedream_1790253897_1.png", "name": "plugin", "key": "green" },
+            { "file": "seedream_1790253940_1.png", "name": "completed", "key": "magenta" }
+        ]
+    },
+    "page-icons": {
+        "src": "C:/Users/lieyang/Desktop/Seedream-Images/2026-09-24",
+        "icons": [
+            { "file": "seedream_1790254445_1.png", "name": "home", "key": "green" },
+            { "file": "seedream_1790254487_1.png", "name": "files", "key": "green" },
+            { "file": "seedream_1790254519_1.png", "name": "flow", "key": "green" },
+            { "file": "seedream_1790254558_1.png", "name": "flow-editor", "key": "green" },
+            { "file": "seedream_1790254599_1.png", "name": "kb", "key": "green" },
+            { "file": "seedream_1790254643_1.png", "name": "settings", "key": "green" },
+            { "file": "seedream_1790254677_1.png", "name": "task", "key": "magenta" },
+            { "file": "seedream_1790254719_1.png", "name": "task-detail", "key": "magenta" },
+            { "file": "seedream_1790254759_1.png", "name": "todo", "key": "magenta" },
+            { "file": "seedream_1790254795_1.png", "name": "memory", "key": "magenta" },
+            { "file": "seedream_1790254843_1.png", "name": "run", "key": "magenta" },
+            { "file": "seedream_1790254885_1.png", "name": "plugin", "key": "magenta" },
+            {
+                "file": "seedream_transfer_1.png",
+                "name": "transfer",
+                "key": "green",
+                "canvas": { "width": 340, "height": 160 }
+            }
+        ]
+    }
+}

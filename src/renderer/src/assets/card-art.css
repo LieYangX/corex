@@ -1,0 +1,66 @@
+:root body :is(.home-page .continue-panel, .home-page .panel, .task-card, .todo-card) {
+    --card-art: url('./card-tasks.png');
+}
+
+:root body :is(.home-page .launch-panel, .plugin-row) {
+    --card-art: url('./card-plugins.png');
+}
+
+:root body :is(.home-page .runtime-panel, .settings-page .settings-section, .settings-page .setting-card) {
+    --card-art: url('./card-settings.png');
+}
+
+:root body :is(.file-card, .hit-card, .model-detail-card) {
+    --card-art: url('./card-knowledge.png');
+}
+
+:root body :is(.mem-card, .mem-recall-item) {
+    --card-art: url('./card-memory.png');
+}
+
+:root body .flow-card {
+    --card-art: url('./card-flow.png');
+}
+
+:root body .transfer-page .panel {
+    --card-art: url('./card-transfer.png');
+}
+
+:root body :is(
+    .home-page .continue-panel,
+    .home-page .panel,
+    .home-page .launch-panel,
+    .home-page .runtime-panel,
+    .task-card,
+    .todo-card,
+    .plugin-row,
+    .settings-page .settings-section,
+    .settings-page .setting-card,
+    .file-card,
+    .hit-card,
+    .model-detail-card,
+    .mem-card,
+    .mem-recall-item,
+    .flow-card,
+    .transfer-page .panel
+) {
+    background-image:
+        linear-gradient(var(--card-hover-tint), var(--card-hover-tint)),
+        linear-gradient(90deg, var(--card-art-surface, var(--card)) 28%, color-mix(in srgb, var(--card-art-surface, var(--card)) 52%, transparent) 100%),
+        var(--card-art);
+    background-position: center, center, right center;
+    background-size: 100% 100%, 100% 100%, auto 150%;
+    background-repeat: no-repeat;
+}
+
+:root body .plugin-row {
+    --card-art-surface: var(--board);
+}
+
+:root body .mem-recall-item {
+    --card-art-surface: var(--soft);
+}
+
+:root body .file-card.is-selected {
+    --card-art-surface: var(--accent-pale);
+}

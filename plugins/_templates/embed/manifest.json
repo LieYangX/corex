@@ -1,0 +1,12 @@
+{
+    "key": "__KEY__",
+    "name": "插件名",
+    "version": "1.0.0",
+    "description": "一句话描述这个内嵌插件",
+    "type": "embed",
+    "apiVersion": 2,
+    "permissions": ["storage"],
+    "page": "page/index.html",
+    "ui": { "chrome": "full" },
+    "autoStart": true
+}

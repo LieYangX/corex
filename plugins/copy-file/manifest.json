@@ -1,0 +1,29 @@
+{
+    "key": "builtin.copy-file",
+    "name": "文件复制",
+    "version": "1.0.0",
+    "description": "复制文件或目录，目录连同全部子文件与子目录一并复制",
+    "type": "flow",
+    "apiVersion": 2,
+    "permissions": ["fs:read", "fs:write"],
+    "paramsSchema": [
+        {
+            "key": "from",
+            "label": "源路径",
+            "type": "string",
+            "required": true,
+            "maxLength": 200,
+            "placeholder": "如：backup/2026-08",
+            "description": "相对应用数据目录的路径，复制的源文件或目录"
+        },
+        {
+            "key": "to",
+            "label": "目标路径",
+            "type": "string",
+            "required": true,
+            "maxLength": 200,
+            "placeholder": "如：archive/2026-08",
+            "description": "相对应用数据目录的目标路径，父目录不存在时自动创建"
+        }
+    ]
+}

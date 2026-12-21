@@ -1,0 +1,82 @@
+name: Package CoreX
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2022
+            artifact: Windows-x64
+            args: --win nsis --x64
+            files: dist/*-setup.exe
+          - runner: macos-15
+            artifact: macOS-arm64
+            args: --mac dmg --arm64 --config.mac.identity=- --config.mac.hardenedRuntime=false
+            files: dist/*-arm64.dmg
+          - runner: macos-15-intel
+            artifact: macOS-x64
+            args: --mac dmg --x64 --config.mac.identity=- --config.mac.hardenedRuntime=false
+            files: dist/*-x64.dmg
+          - runner: ubuntu-24.04
+            artifact: Linux-x64
+            args: --linux AppImage deb --x64
+            files: |
+              dist/*.AppImage
+              dist/*.deb
+    env:
+      COREX_BUNDLED_MODEL_ONLY: '1'
+      HF_MIRROR: https://huggingface.co
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Verify checkout
+        run: node scripts/verify-distribution-tree.mjs
+      - name: Install dependencies
+        run: npm ci
+      - name: Verify package filters
+        run: npm run test:node
+      - name: Build application
+        run: npm run build
+      - name: Build installers
+        run: npm exec -- electron-builder ${{ matrix.args }} --publish never
+      - name: Verify Windows native modules
+        if: runner.os == 'Windows'
+        run: npm run verify:native
+      - name: Verify macOS and Linux archive
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          archive=$(find dist -type f -name app.asar -print -quit)
+          test -n "$archive"
+          node scripts/verify-packaged-content.mjs "$archive"
+      - name: Verify both Linux formats
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          compgen -G 'dist/*.AppImage' >/dev/null
+          compgen -G 'dist/*.deb' >/dev/null
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: CoreX-${{ matrix.artifact }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

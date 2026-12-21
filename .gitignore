@@ -1,0 +1,43 @@
+node_modules
+dist
+out
+.DS_Store
+.eslintcache
+*.log*
+
+# 开发运行数据目录（数据库 + 日志，打包后使用用户数据目录）
+data/
+.omo/
+
+# AI SDK DevTools trace 数据目录（开发调试用，npm run devtools 查看）
+.devtools/
+# 模型分发 zip（由 npm run models:pack 生成，体积大不入库）
+release-models
+
+# 知识库本地模型（约 440MB，不入库；npm install 的 postinstall 自动下载固化）
+resources/kb-model
+resources/kb-rewrite-model
+resources/kb-rerank-model
+# 插件分发 zip（由 npm run plugins:pack 生成）
+release-plugins
+# 3D 图标双主题对照图（由 npm run icons:gen 生成在项目根，仅供人工验收）
+tmp-review-*.png
+.devtools
+.claude
+docs
+
+# Python 缓存（laya 模型制备脚本运行时产生）
+__pycache__/
+*.pyc
+
+/plugin-data/
+/CLAUDE.md
+/.serena/
+/plugins/*
+!/plugins/_sdk/
+!/plugins/_templates/
+!/plugins/copy-file/
+!/plugins/mkdir/
+!/plugins/move-file/
+!/plugins/open-dir/
+!/plugins/write-file/

@@ -1,0 +1,20 @@
+{
+    "key": "builtin.mkdir",
+    "name": "创建目录",
+    "version": "1.0.0",
+    "description": "在数据目录下创建目录，多级路径自动创建",
+    "type": "flow",
+    "apiVersion": 2,
+    "permissions": ["fs:read", "fs:write"],
+    "paramsSchema": [
+        {
+            "key": "path",
+            "label": "目录地址",
+            "type": "string",
+            "required": true,
+            "maxLength": 200,
+            "placeholder": "如：backup/2026-08",
+            "description": "相对应用数据目录的路径，多级目录会自动创建"
+        }
+    ]
+}

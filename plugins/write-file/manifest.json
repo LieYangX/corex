@@ -1,0 +1,29 @@
+{
+    "key": "builtin.write-file",
+    "name": "创建文件",
+    "version": "1.0.0",
+    "description": "在应用数据目录下创建文件并写入内容，文件已存在时跳过创建，父目录不存在时自动创建",
+    "type": "flow",
+    "apiVersion": 2,
+    "permissions": ["fs:read", "fs:write"],
+    "paramsSchema": [
+        {
+            "key": "path",
+            "label": "文件路径",
+            "type": "string",
+            "required": true,
+            "maxLength": 200,
+            "placeholder": "如：output/报告.txt",
+            "description": "相对应用数据目录的路径，父目录不存在时自动创建"
+        },
+        {
+            "key": "content",
+            "label": "文件内容",
+            "type": "textarea",
+            "maxLength": 10000,
+            "rows": 5,
+            "placeholder": "如：你好，{{input.title}}",
+            "description": "写入文件的内容，留空则创建空文件；支持 {{input.x}} / {{context.x}} / {{now.date}} / {{now.datetime}} 模板"
+        }
+    ]
+}

@@ -1,0 +1,356 @@
+/* 文件管理视图 - 弹窗与菜单样式（右键菜单 / 表单 / 搜索弹窗 / 版本控制） */
+
+/* ---------- 右键菜单（标签 / 文件条目共用） ---------- */
+.ctx-menu {
+    position: fixed;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    min-width: 140px;
+    padding: 4px;
+    background: var(--surface-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    animation: ctx-menu-in var(--dur-base) var(--ease-motion);
+}
+
+@keyframes ctx-menu-in {
+    from {
+        opacity: 0;
+        transform: translateY(3px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.ctx-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 10px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    font-size: 12px;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--dur-fast) var(--ease-motion);
+}
+
+.ctx-menu-item:hover {
+    background: var(--on-surface-hover);
+}
+
+.ctx-menu-item.is-danger {
+    color: var(--danger);
+}
+
+/* 右键菜单分组分隔线 */
+.ctx-menu-sep {
+    height: 1px;
+    margin: 4px 6px;
+    background: var(--line);
+}
+
+.ctx-menu-item svg {
+    width: 15px;
+    height: 15px;
+}
+
+.file-item-menu {
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+}
+
+.file-item-menu > * {
+    flex-shrink: 0;
+}
+
+.favorite-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    max-height: 52vh;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.favorite-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: center;
+    gap: 8px;
+}
+
+.favorite-file {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 7px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+}
+
+.favorite-file svg {
+    flex-shrink: 0;
+}
+
+.favorite-label {
+    min-width: 0;
+}
+
+.favorite-name,
+.favorite-path {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.favorite-path {
+    color: var(--ink-soft);
+    font-size: 11px;
+}
+
+/* ---------- 弹窗表单（与其他视图弹窗一致的纵向布局） ---------- */
+.create-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    margin-top: 4px;
+}
+
+/* 新建弹窗：创建位置提示 */
+.create-hint {
+    margin: 0;
+    font-size: 11px;
+    color: var(--ink-faint);
+    word-break: break-all;
+}
+
+.search-hint {
+    margin: 0;
+    padding: 30px 8px;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--ink-faint);
+}
+
+/* ---------- 提交版本弹窗：待提交更改列表 ---------- */
+.change-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 30vh;
+    overflow-y: auto;
+    margin-top: 12px;
+    padding: 6px;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+}
+
+.change-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink);
+    min-width: 0;
+}
+
+.change-item:hover {
+    background: var(--on-surface-hover);
+}
+
+.change-status {
+    flex-shrink: 0;
+    min-width: 24px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.change-path {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ---------- 版本历史弹窗 ---------- */
+.version-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 52vh;
+    overflow-y: auto;
+}
+
+.version-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: var(--radius-sm);
+    transition: background var(--dur-fast) var(--ease-motion);
+}
+
+.version-item:hover {
+    background: var(--on-surface-hover);
+}
+
+.version-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.version-subject {
+    font-size: 12px;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.version-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-faint);
+}
+
+.version-hash {
+    color: var(--accent);
+}
+
+/* ---------- 确认弹窗文案 ---------- */
+.confirm-text {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--ink-soft);
+}
+
+.confirm-text + .confirm-text {
+    margin-top: 6px;
+}
+
+.confirm-text.warn-text {
+    color: var(--danger);
+}
+
+/* ---------- 批量重命名弹窗：结果预览 ---------- */
+.rename-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 30vh;
+    overflow-y: auto;
+    margin-top: 12px;
+    padding: 6px;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+}
+
+.rename-preview-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink);
+    min-width: 0;
+}
+
+.rp-from,
+.rp-to {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rp-arrow {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    color: var(--ink-faint);
+}
+
+/* ---------- 同名冲突弹窗：冲突条目列表 ---------- */
+.conflict-list {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 32vh;
+    overflow-y: auto;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+}
+
+.conflict-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 6px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    color: var(--ink);
+    min-width: 0;
+}
+
+.conflict-item:hover {
+    background: var(--soft);
+}
+
+.conflict-icon {
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+    color: var(--ink-soft);
+}
+
+.conflict-name {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

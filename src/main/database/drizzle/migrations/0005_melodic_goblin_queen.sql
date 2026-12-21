@@ -1,0 +1,1 @@
+ALTER TABLE `task_logs` ADD `event_type` text DEFAULT 'start' NOT NULL;

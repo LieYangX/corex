@@ -1,0 +1,69 @@
+appId: com.corex.app
+productName: CoreX
+directories:
+  buildResources: build
+files:
+  # 只收构建输出与清单；electron-builder 另行收集生产依赖，避免根目录新文件意外入包
+  - 'out/**'
+  - 'package.json'
+  # 开发源码、脚本、文档、私有数据和分发压缩包不得进入 ASAR
+  - '!{src,scripts,docs,plugins,plugin-sdk,plugin-data,data,tests,dist,release-models,release-plugins}/**'
+  - '!**/.*'
+  - '!**/.*/**'
+  - '!**/*.tsbuildinfo'
+  # better-sqlite3 运行时不需要 C++ 源码与构建脚本
+  - '!node_modules/better-sqlite3/{src,deps}/**'
+  - '!node_modules/better-sqlite3/binding.gyp'
+  # 模型、流程插件与页面 SDK 经 extraResources 复制，避免在 ASAR 内再存一份
+  - '!resources/**'
+  # 注：以下两项保持随包（体积换稳定，勿裁）：
+  #   @img/sharp-*（约 19MB）—— @huggingface/transformers 在 Node 侧加载时 require('sharp')，裁掉主进程启动即崩
+  #   onnxruntime-node 全平台二进制（约 210MB）—— 平台裁剪会导致 CPU 推理在部分环境加载失败
+asar: true
+asarUnpack:
+  # better-sqlite3 原生二进制必须解包到 asar 外才能加载
+  - 'node_modules/better-sqlite3/build/Release/*.node'
+  # onnxruntime-node 原生二进制（N-API，ABI 稳定）解包到 asar 外
+  - 'node_modules/onnxruntime-node/bin/napi-v6/**/*.node'
+  # sqlite-vec 向量扩展（SQLite 原生扩展，须解包到 asar 外才能被 loadExtension 加载）
+  - 'node_modules/sqlite-vec*/**/vec0.*'
+extraResources:
+  # 应用图标（主窗口 / 托盘运行时读取；源码 resources/** 已排除在 asar 外，须随包复制到资源根目录）
+  - from: resources/logo.png
+    to: logo.png
+  # 知识库嵌入模型（本地 ONNX 量化版），打包后位于资源根目录 kb-model
+  - from: resources/kb-model
+    to: kb-model
+  # 注：改写模型（kb-rewrite-model）与重排模型（kb-rerank-model）不再随包分发，
+  # 由用户在「设置 → 知识库 → 智能检索」开关处选择 zip 安装到用户数据目录
+  # data/models/（安装包由 `npm run models:pack` 生成到 release-models/）
+  # 只分发明确列出的内置流程插件和页面 SDK。
+  - from: plugins
+    to: plugins
+    filter:
+      - '{copy-file,mkdir,move-file,open-dir,write-file}/{manifest.json,index.js,plugin-sdk.js}'
+      - '_sdk/**'
+win:
+  executableName: corex
+  icon: resources/logo.png
+nsis:
+  artifactName: ${name}-${version}-setup.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+mac:
+  target: dmg
+  notarize: false
+dmg:
+  artifactName: ${name}-${version}-${arch}.${ext}
+linux:
+  target:
+    - AppImage
+    - deb
+  maintainer: CoreX <LieYangX@users.noreply.github.com>
+  category: Utility
+appImage:
+  artifactName: ${name}-${version}.${ext}
+npmRebuild: true
+electronDownload:
+  mirror: https://npmmirror.com/mirrors/electron/

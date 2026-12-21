@@ -1,0 +1,20 @@
+{
+    "key": "__KEY__",
+    "name": "插件名",
+    "version": "1.0.0",
+    "description": "一句话描述这个流程插件",
+    "type": "flow",
+    "apiVersion": 2,
+    "permissions": [],
+    "paramsSchema": [
+        {
+            "key": "message",
+            "label": "消息内容",
+            "type": "string",
+            "required": true,
+            "maxLength": 500,
+            "placeholder": "如：你好，{{input.title}}",
+            "description": "绑定节点时填写，支持 {{input.x}} / {{context.x}} / {{now.*}} 模板"
+        }
+    ]
+}

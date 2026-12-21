@@ -1,0 +1,1 @@
+ALTER TABLE `kb_doc_links` ADD `source_mtime` text DEFAULT '' NOT NULL;

@@ -1,0 +1,1906 @@
+<title>CoreX · 本地优先的 AI 工作台</title>
+<style>
+    /* ============ 设计令牌（与 src/renderer/src/assets/main.css 同源） ============ */
+    :root {
+        color-scheme: light;
+        --bg: #f2f1f0;
+        --board: #ffffff;
+        --card: #fcfcfb;
+        --soft: #f4f4f3;
+        --ink: #242426;
+        --ink-soft: #737276;
+        --ink-faint: #a2a0a2;
+        --line: #e7e6e5;
+        --line-strong: #d8d7d5;
+        --accent: #2563eb;
+        --accent-soft: #dbeafe;
+        --accent-pale: #eff6ff;
+        --radius-board: 25px;
+        --radius-card: 17px;
+        --radius: 12px;
+        --font-sans:
+            -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+            'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+        --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
+        --ease-motion: cubic-bezier(0.16, 1, 0.3, 1);
+        --dur-fast: 0.3s;
+        --dur-base: 0.44s;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+            color-scheme: dark;
+            --bg: #19191d;
+            --board: #252529;
+            --card: #2a2a2f;
+            --soft: #303035;
+            --ink: #f1eff1;
+            --ink-soft: #b5b1b7;
+            --ink-faint: #858188;
+            --line: #3b3a40;
+            --line-strong: #4d4c53;
+            --accent: #60a5fa;
+            --accent-soft: #1e3a5f;
+            --accent-pale: #16223a;
+        }
+    }
+
+    :root[data-theme='dark'] {
+        color-scheme: dark;
+        --bg: #19191d;
+        --board: #252529;
+        --card: #2a2a2f;
+        --soft: #303035;
+        --ink: #f1eff1;
+        --ink-soft: #b5b1b7;
+        --ink-faint: #858188;
+        --line: #3b3a40;
+        --line-strong: #4d4c53;
+        --accent: #60a5fa;
+        --accent-soft: #1e3a5f;
+        --accent-pale: #16223a;
+    }
+
+    /* ============ 基础 ============ */
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 15px;
+        line-height: 1.7;
+        padding-inline: 24px;
+        padding-block: 0 80px;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+        max-width: 1080px;
+        margin: 0 auto;
+    }
+
+    /* ============ 顶栏 ============ */
+    .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 26px 0 0;
+    }
+
+    .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+    }
+
+    .brand-mark {
+        display: block;
+        width: 18px;
+        height: 18px;
+    }
+
+    .topnav {
+        display: flex;
+        align-items: center;
+        gap: 26px;
+        font-size: 13.5px;
+    }
+
+    .topnav a {
+        color: var(--ink-soft);
+        text-decoration: none;
+        transition: color var(--dur-fast) var(--ease-motion);
+    }
+
+    .topnav a:hover {
+        color: var(--ink);
+    }
+
+    .seg {
+        display: inline-flex;
+        gap: 2px;
+        padding: 2px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--soft);
+    }
+
+    .seg-btn {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--ink-soft);
+        font-family: inherit;
+        font-size: 12px;
+        line-height: 1;
+        padding: 7px 13px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition:
+            background var(--dur-fast) var(--ease-motion),
+            color var(--dur-fast) var(--ease-motion);
+    }
+
+    .seg-btn:hover {
+        color: var(--ink);
+    }
+
+    .seg-btn[aria-pressed='true'] {
+        background: var(--accent);
+        color: var(--board);
+        font-weight: 600;
+    }
+
+    .seg-btn:focus-visible,
+    a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+    }
+
+    /* ============ Hero ============ */
+    .hero {
+        padding: 56px 0 0;
+        text-align: center;
+    }
+
+    .hero-slot {
+        width: 100%;
+        height: 420px;
+    }
+
+    .hero-slot canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+    .hero h1 {
+        max-width: 15em;
+        margin: 8px auto 0;
+        font-size: clamp(30px, 4.4vw, 50px);
+        line-height: 1.18;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+    }
+
+    /* 黑洞下方那行：渐变落在每个字自己身上，相位错开，整行读成一道扫过的色带 */
+    .hero-caption {
+        margin: 26px 0 0;
+        font-size: 13px;
+        letter-spacing: 0.08em;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    /*
+        渐变必须落在每个字自己身上。
+        挂在父级再用 background-clip: text 统一裁剪是行不通的：子元素一旦有 transform，
+        裁剪就落空，而 color: transparent 照样继承下去——字变透明、背景没跟上，整行就发虚。
+        浅端用 --ink-soft 而不是 --ink-faint：中灰落在浅色底上本来就偏淡，动起来更看不清。
+    */
+    .hero-caption span {
+        display: inline-block;
+        background: linear-gradient(90deg, var(--ink-soft), var(--ink) 50%, var(--ink-soft));
+        background-size: 320% 100%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        animation:
+            caption-hue 6.5s var(--ease-motion) infinite,
+            caption-drift 4.6s var(--ease-motion) infinite;
+    }
+
+    @keyframes caption-hue {
+        0%,
+        100% {
+            background-position: 0% 50%;
+        }
+        50% {
+            background-position: 100% 50%;
+        }
+    }
+
+    @keyframes caption-drift {
+        0%,
+        100% {
+            transform: translateY(0);
+            opacity: 0.74;
+        }
+        42% {
+            transform: translateY(-3px);
+            opacity: 1;
+        }
+    }
+
+    .hero-lead {
+        max-width: 34em;
+        margin: 22px auto 0;
+        font-size: 16px;
+        line-height: 1.8;
+        color: var(--ink-soft);
+    }
+
+    .hero-actions {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 30px;
+        flex-wrap: wrap;
+    }
+
+    /* ---- 主 CTA：流体按钮 ----
+       深色面在两个主题下都成立，与桌面端各处的流体元件同一身份；
+       形状与文字由 CSS 保证，WebGL 不可用时退化成一颗纯色按钮，不会开天窗 */
+    .cta {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        /* 与旁边 .btn 同高同内边距：高出一档会把次级按钮衬小，破坏这一对按钮的平衡 */
+        height: 38px;
+        padding: 0 20px;
+        border-radius: var(--radius);
+        background: #14141a;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        transition:
+            transform var(--dur-fast) var(--ease-motion),
+            filter var(--dur-fast) var(--ease-motion);
+    }
+
+    .cta:hover {
+        filter: brightness(1.08);
+    }
+
+    .cta:active {
+        transform: scale(0.98);
+    }
+
+    .cta:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+    }
+
+    .cta-canvas {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        /* 事件留给 <a>，指针划过时由它把坐标转给求解器 */
+        pointer-events: none;
+    }
+
+    .cta-label {
+        position: relative;
+        z-index: 1;
+        white-space: nowrap;
+        /* 压住流体最亮处，保证文案在任何流动状态下都读得清 */
+        text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        height: 38px;
+        padding: 0 20px;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius);
+        background: var(--board);
+        color: var(--ink);
+        font-size: 14px;
+        font-weight: 500;
+        text-decoration: none;
+        transition:
+            background var(--dur-fast) var(--ease-motion),
+            border-color var(--dur-fast) var(--ease-motion),
+            color var(--dur-fast) var(--ease-motion);
+    }
+
+    .btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+
+    .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        font-weight: 600;
+    }
+
+    .btn.primary:hover {
+        background: var(--accent-deep, var(--accent));
+        color: #fff;
+        opacity: 0.92;
+    }
+
+    /* ============ 区块 ============ */
+    .section {
+        margin-top: 110px;
+    }
+
+    .section-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 20px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .section-head h2 {
+        margin: 0;
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+
+    .section-head span {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ink-faint);
+    }
+
+    /* 能力卡片 */
+    .capabilities {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 22px;
+    }
+
+    .cap {
+        padding: 26px 26px 28px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-card);
+        background: var(--board);
+        transition: border-color var(--dur-fast) var(--ease-motion);
+    }
+
+    .cap:hover {
+        border-color: var(--line-strong);
+    }
+
+    .cap-index {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        color: var(--accent);
+        letter-spacing: 0.06em;
+    }
+
+    .cap h3 {
+        margin: 12px 0 8px;
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .cap p {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.75;
+        color: var(--ink-soft);
+    }
+
+    /* 技术栈 */
+    .stack {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 22px;
+    }
+
+    .stack span {
+        padding: 7px 13px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--card);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--ink-soft);
+    }
+
+    /* 数据留在本机 */
+    .promise {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 22px;
+    }
+
+    .promise div {
+        padding: 22px 24px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-card);
+        background: var(--card);
+    }
+
+    .promise strong {
+        display: block;
+        font-size: 14px;
+        font-weight: 700;
+        margin-bottom: 6px;
+    }
+
+    .promise p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.7;
+        color: var(--ink-soft);
+    }
+
+    /* ============ 页脚 ============ */
+    .footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        flex-wrap: wrap;
+        margin-top: 110px;
+        padding-top: 26px;
+        border-top: 1px solid var(--line);
+        font-size: 12.5px;
+        color: var(--ink-faint);
+    }
+
+    .footer .brand {
+        font-size: 13px;
+        color: var(--ink);
+    }
+
+    @media (max-width: 760px) {
+        .hero-slot {
+            height: 300px;
+        }
+        .section {
+            margin-top: 72px;
+        }
+        .capabilities,
+        .promise {
+            grid-template-columns: 1fr;
+        }
+        .topnav {
+            gap: 16px;
+        }
+        .topnav a {
+            display: none;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        * {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+</style>
+
+<div class="shell">
+    <header class="topbar">
+        <div class="brand"><img class="brand-mark" src="data:image/png;base64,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" alt="CoreX" />CoreX</div>
+        <nav class="topnav">
+            <a href="#capabilities">能力</a>
+            <a href="#stack">技术栈</a>
+            <div class="seg" role="group" aria-label="主题切换">
+                <button class="seg-btn" type="button" data-set="light" aria-pressed="false">浅色</button>
+                <button class="seg-btn" type="button" data-set="dark" aria-pressed="false">深色</button>
+                <button class="seg-btn" type="button" data-set="system" aria-pressed="true">跟随系统</button>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="hero-slot" id="heroSlot">
+                <canvas id="field" aria-hidden="true"></canvas>
+            </div>
+            <!-- 逐字的 span 由脚本生成，这里不要预置容器：嵌套两层会让外层把内层的字裁没 -->
+            <p class="hero-caption" aria-label="所有的线索，终将汇聚成答案"></p>
+            <h1>把工作交给一个真正能工作的智能体</h1>
+            <p class="hero-lead">
+                本地优先的 AI 工作台。流程编排、知识沉淀、记忆延续、多步执行，
+                全部跑在你自己的机器上。
+            </p>
+            <div class="hero-actions">
+                <!-- 主 CTA：流体按钮，内部是实时流体求解器（见页末脚本） -->
+                <a class="cta" id="fluidCta" href="#capabilities">
+                    <canvas class="cta-canvas" aria-hidden="true"></canvas>
+                    <span class="cta-label">看看它能做什么</span>
+                </a>
+                <a class="btn" href="#stack">技术栈</a>
+            </div>
+        </section>
+
+        <section class="section" id="capabilities">
+            <div class="section-head">
+                <h2>能力</h2>
+                <span>Capabilities</span>
+            </div>
+            <div class="capabilities">
+                <article class="cap">
+                    <div class="cap-index">01</div>
+                    <h3>流程引擎</h3>
+                    <p>
+                        把重复劳动固化成流程：迁移、定义、发布、运行。主进程按版本快照线性推进，
+                        改流程不影响正在跑的任务，每一步都留下轨迹。
+                    </p>
+                </article>
+                <article class="cap">
+                    <div class="cap-index">02</div>
+                    <h3>知识库检索</h3>
+                    <p>
+                        门控改写 → 双路召回 → 模型重排 → 语义分带。向量索引与 FTS5 全文索引在本机并行，
+                        短查询走关键词、长查询才动用模型，不为一次搜索付两次代价。
+                    </p>
+                </article>
+                <article class="cap">
+                    <div class="cap-index">03</div>
+                    <h3>AI 记忆</h3>
+                    <p>
+                        跨会话记住结论、偏好与踩过的坑。重要度、时间衰减与近期活跃共同决定什么该被想起，
+                        自动维护负责清理过期条目并合并相似记忆。
+                    </p>
+                </article>
+                <article class="cap">
+                    <div class="cap-index">04</div>
+                    <h3>智能体执行</h3>
+                    <p>
+                        文件、知识库、记忆、任务只有一份工具定义，内置智能体与外部 AI 工具走同一条通道，
+                        能力不打折，也不会两处维护两套实现。
+                    </p>
+                </article>
+            </div>
+        </section>
+
+        <section class="section" id="stack">
+            <div class="section-head">
+                <h2>技术栈</h2>
+                <span>Stack</span>
+            </div>
+            <div class="stack">
+                <span>Electron 39</span>
+                <span>Vue 3</span>
+                <span>TypeScript</span>
+                <span>Vite 7</span>
+                <span>SQLite</span>
+                <span>Drizzle ORM</span>
+                <span>sqlite-vec</span>
+                <span>FTS5</span>
+                <span>MCP</span>
+                <span>AI SDK</span>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="section-head">
+                <h2>数据在你手里</h2>
+                <span>Local first</span>
+            </div>
+            <div class="promise">
+                <div>
+                    <strong>全本地存储</strong>
+                    <p>对话、知识、记忆、流程都写在本机 SQLite，WAL 模式，按天切分日志。</p>
+                </div>
+                <div>
+                    <strong>模型可选</strong>
+                    <p>向量、改写、重排三个模型按需安装，缺失时检索自动降级而不是罢工。</p>
+                </div>
+                <div>
+                    <strong>对外只开一个口</strong>
+                    <p>外部工具经本地 MCP 服务接入，令牌校验、路径锚定，请求不出 127.0.0.1。</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="brand"><img class="brand-mark" src="data:image/png;base64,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" alt="CoreX" />CoreX</div>
+        <div>本地优先的 AI 工作台</div>
+    </footer>
+</div>
+
+<script>
+    (function () {
+        'use strict'
+
+        /* ==================== 文案逐字拆开 ==================== */
+        // 每个字一个 span，靠递增的 animation-delay 错峰，整行读成一道缓慢荡开的波
+        var captionEl = document.querySelector('.hero-caption')
+        if (captionEl) {
+            // 整句存在 aria-label 里，逐字的 span 标记 aria-hidden，读屏器仍读得到完整句子
+            var text = captionEl.getAttribute('aria-label') || ''
+            for (var ci = 0; ci < text.length; ci++) {
+                var ch = document.createElement('span')
+                ch.textContent = text[ci]
+                ch.setAttribute('aria-hidden', 'true')
+                ch.style.animationDelay = ci * 0.13 + 's, ' + ci * 0.13 + 's'
+                captionEl.appendChild(ch)
+            }
+        }
+
+        /* ==================== 黑洞 / 白洞 ==================== */
+
+        var canvas = document.getElementById('field')
+        var ctx = canvas.getContext('2d')
+        var slot = document.getElementById('heroSlot')
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)')
+        var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+        // 0 = 黑洞（浅色主题，物质内落）；1 = 白洞（暗色主题，物质外喷）
+        var targetMode = prefersDark.matches ? 1 : 0
+        var mode = targetMode
+
+        var HOLE = {
+            core: [10, 10, 14],
+            edge: [37, 99, 235],
+            diskHot: [37, 99, 235],
+            diskCool: [147, 197, 253],
+            glow: [59, 130, 246],
+            glowAlpha: 0.14,
+            ring: [96, 165, 250],
+            coreGlow: [37, 99, 235],
+            coreGlowAlpha: 0.06
+        }
+
+        var VOID = {
+            core: [255, 255, 255],
+            edge: [255, 255, 255],
+            diskHot: [255, 255, 255],
+            diskCool: [147, 197, 253],
+            glow: [96, 165, 250],
+            glowAlpha: 0.24,
+            ring: [255, 255, 255],
+            coreGlow: [191, 219, 254],
+            coreGlowAlpha: 0.28
+        }
+
+        var mix3 = function (a, b, t) {
+            return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+        }
+
+        var lerp = function (a, b, t) {
+            return a + (b - a) * t
+        }
+
+        var rgba = function (c, alpha) {
+            return (
+                'rgba(' +
+                Math.round(c[0]) +
+                ',' +
+                Math.round(c[1]) +
+                ',' +
+                Math.round(c[2]) +
+                ',' +
+                alpha +
+                ')'
+            )
+        }
+
+        var clamp = function (v, lo, hi) {
+            return v < lo ? lo : v > hi ? hi : v
+        }
+
+        /* ---------- 场景几何 ---------- */
+
+        var TILT = (22 * Math.PI) / 180
+        var TILT_COS = Math.cos(TILT)
+        var TILT_SIN = Math.sin(TILT)
+
+        var W = 0
+        var H = 0
+        var cx = 0
+        var cy = 0
+        var R = 76
+        var DISK = 5
+        var ISCO = 1.12
+        // 拖尾拉长后单条线覆盖的像素多得多，粒子数要相应收，否则一帧要重画大半张画布
+        var COUNT = 420
+        var TRAIL = 66
+        // 拖尾落笔时每隔几个采样点取一个：拖尾长度不变，路径段数降到三分之一。
+        // 逐点全连的话一帧要画四万段曲线，粒子一加速就拖不动了
+        var TRAIL_STEP = 3
+        var BUCKETS = 6
+
+        function layout() {
+            var width = Math.max(280, slot.clientWidth)
+            var height = Math.max(160, slot.clientHeight)
+            var dpr = Math.min(window.devicePixelRatio || 1, 2)
+
+            W = width
+            H = height
+            canvas.width = Math.round(width * dpr)
+            canvas.height = Math.round(height * dpr)
+            canvas.style.width = width + 'px'
+            canvas.style.height = height + 'px'
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+            R = Math.min(height * 0.2, 76)
+            cx = width * 0.5
+            cy = height * 0.5
+        }
+
+        /* ---------- 粒子 ---------- */
+
+        var particles = []
+
+        function resetTrail(p, ox, oy) {
+            var rp = p.r * R
+            var wx = rp * Math.cos(p.theta)
+            var wz = rp * Math.sin(p.theta)
+            var wy = p.y * R
+            var sx = ox + wx
+            var sy = oy + wy * TILT_COS - wz * TILT_SIN
+            for (var i = 0; i < TRAIL; i++) {
+                p.trail[i * 2] = sx
+                p.trail[i * 2 + 1] = sy
+            }
+            p.head = 0
+        }
+
+        function seedParticle(p) {
+            p.r = ISCO + Math.random() * (DISK - ISCO + 0.2)
+            p.theta = Math.random() * Math.PI * 2
+            p.y = (Math.random() - 0.5) * 0.12
+            if (Math.random() < 0.16) p.y += (Math.random() - 0.5) * 0.34
+            p.drift = 0.78 + Math.random() * 0.5
+            p.phase = Math.random()
+            p.trail = new Float32Array(TRAIL * 2)
+            p.head = 0
+        }
+
+        function createParticles() {
+            particles.length = 0
+            for (var i = 0; i < COUNT; i++) {
+                var p = {}
+                seedParticle(p)
+                particles.push(p)
+            }
+        }
+
+        /* ---------- 视差 ---------- */
+
+        var parX = 0
+        var parY = 0
+        var parTargetX = 0
+        var parTargetY = 0
+
+        slot.addEventListener('pointermove', function (e) {
+            var rect = slot.getBoundingClientRect()
+            parTargetX = ((e.clientX - rect.left) / rect.width - 0.5) * 24
+            parTargetY = ((e.clientY - rect.top) / rect.height - 0.5) * 14
+        })
+
+        slot.addEventListener('pointerleave', function () {
+            parTargetX = 0
+            parTargetY = 0
+        })
+
+        /* ---------- 渲染 ---------- */
+
+        var clock = 0
+        var behindBuf = []
+        var frontBuf = []
+        // 批次对象池：每帧从池头重新取，避免新建几百个对象喂给 GC
+        var itemPool = []
+        var itemCount = 0
+
+        function render(dt) {
+            mode += (targetMode - mode) * (1 - Math.exp(-2.6 * dt))
+            if (Math.abs(targetMode - mode) < 0.001) mode = targetMode
+            clock += dt
+
+            var core = mix3(HOLE.core, VOID.core, mode)
+            var edge = mix3(HOLE.edge, VOID.edge, mode)
+            var diskHot = mix3(HOLE.diskHot, VOID.diskHot, mode)
+            var diskCool = mix3(HOLE.diskCool, VOID.diskCool, mode)
+            var glow = mix3(HOLE.glow, VOID.glow, mode)
+            var glowAlpha = lerp(HOLE.glowAlpha, VOID.glowAlpha, mode)
+            var ring = mix3(HOLE.ring, VOID.ring, mode)
+            var coreGlow = mix3(HOLE.coreGlow, VOID.coreGlow, mode)
+            var coreGlowAlpha = lerp(HOLE.coreGlowAlpha, VOID.coreGlowAlpha, mode)
+
+            parX += (parTargetX - parX) * Math.min(1, dt * 6)
+            parY += (parTargetY - parY) * Math.min(1, dt * 6)
+
+            var ox = cx + parX
+            var oy = cy + parY
+            var diskR = R * DISK
+            var flow = mode * 2 - 1
+
+            ctx.clearRect(0, 0, W, H)
+
+            // 盘面辉光（椭圆，被视界吞掉中心）
+            ctx.save()
+            ctx.translate(ox, oy)
+            ctx.scale(1, TILT_SIN)
+            var diskGrad = ctx.createRadialGradient(0, 0, R * 0.5, 0, 0, diskR * 0.95)
+            diskGrad.addColorStop(0, rgba(glow, glowAlpha * 0.6))
+            diskGrad.addColorStop(0.25, rgba(glow, glowAlpha))
+            diskGrad.addColorStop(0.55, rgba(glow, glowAlpha * 0.35))
+            diskGrad.addColorStop(1, rgba(glow, 0))
+            ctx.fillStyle = diskGrad
+            ctx.beginPath()
+            ctx.arc(0, 0, diskR * 0.95, 0, Math.PI * 2)
+            ctx.fill()
+            ctx.restore()
+
+            // 复用批次数组与对象池，避免每帧新建几百个对象喂给 GC
+            behindBuf.length = 0
+            frontBuf.length = 0
+            itemCount = 0
+            var behind = behindBuf
+            var front = frontBuf
+
+            for (var i = 0; i < particles.length; i++) {
+                var p = particles[i]
+                var invR = 1 / Math.max(p.r, 0.9)
+
+                // 流体感：在开普勒转速上叠一层随时间演化的扰动，粒子有快有慢、互相追赶
+                var swirl = 1 + 0.3 * Math.sin(clock * 0.85 + p.phase * 6.283 + p.r * 1.6)
+                p.theta += 6.6 * p.drift * swirl * dt * Math.pow(invR, 0.6)
+                var surge = 1 + 0.28 * Math.sin(clock * 0.62 + p.phase * 4.1)
+                // 指数压到 0.3：原先外圈的径向速度只有内圈的一半，跑一会儿物质就全堆到外圈，
+                // 外圈线速度最快、拖尾最长，画面越看越快也越画越重
+                p.r += flow * 1.7 * p.drift * surge * dt * Math.pow(invR, 0.3)
+
+                if (p.r < ISCO - 0.1) {
+                    if (flow < -0.25) {
+                        p.r = DISK * (0.9 + Math.random() * 0.12)
+                        p.theta = Math.random() * Math.PI * 2
+                        resetTrail(p, ox, oy)
+                    } else {
+                        p.r = ISCO - 0.1
+                    }
+                } else if (p.r > DISK + 0.15) {
+                    if (flow > 0.25) {
+                        p.r = ISCO + Math.random() * 0.25
+                        p.theta = Math.random() * Math.PI * 2
+                        resetTrail(p, ox, oy)
+                    } else {
+                        p.r = DISK + 0.15
+                    }
+                }
+
+                var rp = p.r * R
+                var wx = rp * Math.cos(p.theta)
+                var wz = rp * Math.sin(p.theta)
+                var wy = p.y * R
+
+                var sx = ox + wx
+                var sy = oy + wy * TILT_COS - wz * TILT_SIN
+                var depth = wy * TILT_SIN + wz * TILT_COS
+
+                // 引力透镜：盘背面的光被弯折，包到视界上方的弧上
+                var bendW = 0
+                if (depth > 0) {
+                    var bend = clamp(1 - (p.r - ISCO) / (DISK - ISCO), 0, 1)
+                    bend *= bend
+                    var lateral = clamp((R * 1.4 - Math.abs(wx)) / (R * 0.7), 0, 1)
+                    if (lateral > 0) bendW = bend * lateral * 0.9
+                } else {
+                    var bendD = clamp(1 - (p.r - ISCO) / 2.6, 0, 1)
+                    bendD *= bendD
+                    var lateralD = clamp((R * 1.5 - Math.abs(wx)) / (R * 0.75), 0, 1)
+                    if (lateralD > 0) bendW = -bendD * lateralD * 0.4
+                }
+                if (bendW !== 0) {
+                    var arcY = Math.sqrt(Math.max(0, R * 1.4 * (R * 1.4) - wx * wx))
+                    var aw = Math.abs(bendW)
+                    var target = depth > 0 ? oy - arcY : oy + arcY
+                    sy = sy * (1 - aw) + target * aw
+                }
+
+                var heat = clamp((DISK + 0.4 - p.r) / (DISK - ISCO + 0.4), 0, 1)
+                var iscoFade = clamp((p.r - ISCO + 0.12) / 0.34, 0, 1)
+                var diskFade = clamp((DISK + 0.25 - p.r) / 0.6, 0, 1)
+                var doppler = 1 - 0.42 * (wx / Math.max(rp, 1))
+                var breathe = 0.84 + 0.16 * Math.sin(clock * 1.25 + p.phase * 9.4)
+                var alpha = 0.9 * Math.pow(heat, 0.7) * iscoFade * diskFade * doppler * breathe
+                if (depth > 0) alpha *= 0.6
+
+                p.trail[p.head * 2] = sx
+                p.trail[p.head * 2 + 1] = sy
+                p.head = (p.head + 1) % TRAIL
+
+                if (alpha < 0.02) continue
+
+                // 批次对象从池里取：每帧新建几百个只会白白喂给 GC
+                var item = itemPool[itemCount]
+                if (!item) {
+                    item = { trail: null, head: 0, alpha: 0 }
+                    itemPool[itemCount] = item
+                }
+                item.trail = p.trail
+                item.head = p.head
+                item.alpha = alpha
+                itemCount++
+
+                if (depth > 0) behind.push(item)
+                else front.push(item)
+            }
+
+            // 按亮度分档批量描边
+            function drawBatch(list) {
+                if (!list.length) return
+                for (var b = 0; b < BUCKETS; b++) {
+                    var lo = b / BUCKETS
+                    var hi = (b + 1) / BUCKETS
+                    var started = false
+
+                    ctx.beginPath()
+                    for (var k = 0; k < list.length; k++) {
+                        var it = list[k]
+                        var ai = it.alpha >= hi ? BUCKETS - 1 : Math.floor(it.alpha * BUCKETS)
+                        if (ai !== b) continue
+
+                        // 二次贝塞尔平滑：lineTo 直连折点会在长拖尾上显出棱角
+                        var base = it.head
+                        var px = it.trail[base * 2]
+                        var py = it.trail[base * 2 + 1]
+                        ctx.moveTo(px, py)
+                        for (var t = TRAIL_STEP; t < TRAIL; t += TRAIL_STEP) {
+                            var idx = (base + t) % TRAIL
+                            var nx = it.trail[idx * 2]
+                            var ny = it.trail[idx * 2 + 1]
+                            ctx.quadraticCurveTo(px, py, (px + nx) * 0.5, (py + ny) * 0.5)
+                            px = nx
+                            py = ny
+                        }
+                        // 抽稀后末点可能落在步长之间，单独补上，笔尖才不会短一截
+                        var tailIdx = (base + TRAIL - 1) % TRAIL
+                        ctx.lineTo(it.trail[tailIdx * 2], it.trail[tailIdx * 2 + 1])
+                        started = true
+                    }
+                    if (!started) continue
+
+                    var mid = (lo + hi) * 0.5
+                    ctx.strokeStyle = rgba(mix3(diskCool, diskHot, mid), lo * 0.8 + 0.16)
+                    ctx.lineWidth = 0.45 + mid * 0.85
+                    ctx.lineCap = 'round'
+                    ctx.lineJoin = 'round'
+                    ctx.stroke()
+                }
+            }
+
+            drawBatch(behind)
+
+            // 核心外辉光（白洞明显，黑洞几乎不可见）
+            var glowR = Math.min(R * 2.1, oy - 8, H - oy - 8, ox - 8, W - ox - 8)
+            if (glowR > R * 1.15) {
+                var cg = ctx.createRadialGradient(ox, oy, R * 0.7, ox, oy, glowR)
+                cg.addColorStop(0, rgba(coreGlow, coreGlowAlpha * 0.55))
+                cg.addColorStop(0.28, rgba(coreGlow, coreGlowAlpha))
+                cg.addColorStop(0.66, rgba(coreGlow, coreGlowAlpha * 0.24))
+                cg.addColorStop(1, rgba(coreGlow, 0))
+                ctx.fillStyle = cg
+                ctx.beginPath()
+                ctx.arc(ox, oy, glowR, 0, Math.PI * 2)
+                ctx.fill()
+            }
+
+            // 视界
+            ctx.beginPath()
+            ctx.arc(ox, oy, R, 0, Math.PI * 2)
+            ctx.fillStyle = rgba(core, 1)
+            ctx.fill()
+
+            // 视界贴边的冷光
+            ctx.beginPath()
+            ctx.arc(ox, oy, R * 0.99, 0, Math.PI * 2)
+            ctx.lineWidth = 1.3
+            ctx.strokeStyle = rgba(edge, 0.32 * (1 - mode))
+            ctx.stroke()
+
+            // 光子环
+            ctx.beginPath()
+            ctx.arc(ox, oy, R * 1.03, 0, Math.PI * 2)
+            ctx.lineWidth = 1.5
+            ctx.strokeStyle = rgba(ring, 0.62 * (1 - mode * 0.6))
+            ctx.stroke()
+
+            drawBatch(front)
+        }
+
+        /* ---------- 主循环 ---------- */
+
+        var raf = 0
+        var lastTime = 0
+        var running = false
+        var visible = true
+
+        function frame(now) {
+            var dt = Math.min((now - lastTime) / 1000, 0.05)
+            lastTime = now
+            render(dt)
+            raf = window.requestAnimationFrame(frame)
+        }
+
+        function start() {
+            if (running || reduceMotion.matches) return
+            running = true
+            lastTime = performance.now()
+            raf = window.requestAnimationFrame(frame)
+        }
+
+        function stop() {
+            if (!running) return
+            running = false
+            window.cancelAnimationFrame(raf)
+        }
+
+        function drawStatic() {
+            stop()
+            mode = targetMode
+            render(0)
+        }
+
+        function refreshRunState() {
+            if (visible && !document.hidden) start()
+            else stop()
+        }
+
+        /* ---------- 主题接线 ---------- */
+
+        var buttons = Array.prototype.slice.call(document.querySelectorAll('.seg-btn'))
+        var STORAGE_KEY = 'corex-theme'
+
+        function storeTheme(value) {
+            try {
+                if (value === 'system') window.localStorage.removeItem(STORAGE_KEY)
+                else window.localStorage.setItem(STORAGE_KEY, value)
+            } catch (err) {
+                /* 隐私模式下忽略 */
+            }
+        }
+
+        function readStoredTheme() {
+            try {
+                return window.localStorage.getItem(STORAGE_KEY)
+            } catch (err) {
+                return null
+            }
+        }
+
+        function applyTheme(value) {
+            if (value === 'light' || value === 'dark') {
+                document.documentElement.setAttribute('data-theme', value)
+            } else {
+                document.documentElement.removeAttribute('data-theme')
+            }
+            buttons.forEach(function (btn) {
+                btn.setAttribute('aria-pressed', String(btn.dataset.set === value))
+            })
+        }
+
+        buttons.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var value = btn.dataset.set
+                storeTheme(value)
+                applyTheme(value)
+                syncMode()
+            })
+        })
+
+        function syncMode() {
+            var forced = document.documentElement.getAttribute('data-theme')
+            var dark = forced === 'dark' || (forced !== 'light' && prefersDark.matches)
+            targetMode = dark ? 1 : 0
+            if (reduceMotion.matches) drawStatic()
+        }
+
+        prefersDark.addEventListener('change', syncMode)
+        reduceMotion.addEventListener('change', function () {
+            if (reduceMotion.matches) drawStatic()
+            else start()
+        })
+
+        document.addEventListener('visibilitychange', refreshRunState)
+
+        if ('IntersectionObserver' in window) {
+            new IntersectionObserver(
+                function (entries) {
+                    visible = entries[0].isIntersecting
+                    refreshRunState()
+                },
+                { threshold: 0 }
+            ).observe(slot)
+        }
+
+        /* ---------- 启动 ---------- */
+
+        var stored = readStoredTheme()
+        applyTheme(stored === 'light' || stored === 'dark' ? stored : 'system')
+
+        layout()
+        createParticles()
+        for (var pi = 0; pi < particles.length; pi++) resetTrail(particles[pi], cx, cy)
+        syncMode()
+
+        if (reduceMotion.matches) drawStatic()
+        else start()
+
+        if ('ResizeObserver' in window) {
+            var lastWidth = slot.clientWidth
+            new ResizeObserver(function () {
+                if (Math.abs(slot.clientWidth - lastWidth) < 2) return
+                lastWidth = slot.clientWidth
+                layout()
+                createParticles()
+                for (var k = 0; k < particles.length; k++) resetTrail(particles[k], cx, cy)
+            }).observe(slot)
+        } else {
+            window.addEventListener('resize', function () {
+                layout()
+                createParticles()
+                for (var k = 0; k < particles.length; k++) resetTrail(particles[k], cx, cy)
+            })
+        }
+    })()
+</script>
+
+<script>
+    /*
+        ==================== 主 CTA 的流体按钮 ====================
+
+        与桌面端 src/renderer/src/components/fluid/fluid-engine.ts 同一套求解器，每帧在 GPU 上跑：
+        速度平流 → 旋度 → 涡度约束 → 散度 → 压力雅可比迭代 → 梯度减除 → 染料平流 → 圆角 SDF 合成。
+
+        官网是零构建静态页，import 不了 TS 模块，故此处内联一份精简实现：
+        单实例、无面外发光、无上下文恢复。调参常量与组件版保持一致，
+        改动其一时务必两边对照——那组染料强度直接决定按钮是「深色面上流动的亮染料」还是「一整块亮面」。
+    */
+    (function () {
+        'use strict'
+
+        var host = document.getElementById('fluidCta')
+        var canvas = host && host.querySelector('.cta-canvas')
+        if (!host || !canvas) return
+
+        var gl = canvas.getContext('webgl2', {
+            alpha: true,
+            premultipliedAlpha: false,
+            antialias: false,
+            depth: false,
+            stencil: false
+        })
+        // EXT_color_buffer_float 是 RGBA16F 能作为渲染目标的前提；没有它就保留纯色按钮
+        if (!gl || !gl.getExtension('EXT_color_buffer_float')) return
+
+        /* ---------- 调参（与组件版一致） ---------- */
+
+        var MAX_DT = 1 / 60
+        var MIN_DT = 1 / 240
+        var MAX_SPEED = 3200
+        var DRAG_GAIN = 2.6
+        var DRAG_RADIUS = 0.022
+        var BURST_CORE_RADIUS = 0.075
+        var BURST_SPOKE_RADIUS = 0.014
+        var AMBIENT_RADIUS = 0.036
+        // 染料强度比组件版低约三成：这个 CTA 只有 146×44，同样注入量在小面上更集中，
+        // 用组件的数值会亮到把白字压住。等价于组件版的 intensity≈0.7
+        var DRAG_DYE = 0.42
+        var BURST_DYE = 0.56
+        var AMBIENT_DYE_PER_SEC = 1.55
+        var SEED_DYE = 0.28
+        var SEED_BLOBS = 7
+        var AMBIENT_SPEED_GAIN = 2.2
+        var AMBIENT_HOVER_DAMP = 0.25
+        var AMBIENT_SUPPRESS_SEC = 0.6
+        var HUE_DRIFT = 0.13
+        var VELOCITY_SCALE = 2
+        var MAX_DPR = 2
+
+        // 取色与全站强调色同源：钴蓝 → 青 → 紫
+        var PALETTE = [
+            [0.145, 0.388, 0.921],
+            [0.051, 0.604, 0.659],
+            [0.545, 0.361, 0.965]
+        ]
+        var BASE_COLOR = [0.078, 0.078, 0.102]
+
+        var AMBIENT_SOURCES = [
+            { ax: 0.3, ay: 0.24, sx: 0.17, sy: 0.21, px: 0.0, py: 1.7 },
+            { ax: 0.26, ay: 0.28, sx: 0.23, sy: 0.14, px: 2.3, py: 0.6 },
+            { ax: 0.32, ay: 0.2, sx: 0.12, sy: 0.27, px: 4.1, py: 3.3 }
+        ]
+
+        var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+        /* ---------- 着色器 ---------- */
+
+        var VERT = `#version 300 es
+precision highp float;
+in vec2 aPosition;
+out vec2 vUv;
+out vec2 vL;
+out vec2 vR;
+out vec2 vT;
+out vec2 vB;
+uniform vec2 texelSize;
+void main () {
+    vUv = aPosition * 0.5 + 0.5;
+    vL = vUv - vec2(texelSize.x, 0.0);
+    vR = vUv + vec2(texelSize.x, 0.0);
+    vT = vUv + vec2(0.0, texelSize.y);
+    vB = vUv - vec2(0.0, texelSize.y);
+    gl_Position = vec4(aPosition, 0.0, 1.0);
+}`
+
+        var HEAD = `#version 300 es
+precision highp float;
+precision highp sampler2D;`
+
+        var CLEAR_FRAG = `${HEAD}
+in vec2 vUv;
+out vec4 fragColor;
+uniform sampler2D uTexture;
+uniform float value;
+void main () {
+    fragColor = value * texture(uTexture, vUv);
+}`
+
+        var SPLAT_FRAG = `${HEAD}
+in vec2 vUv;
+out vec4 fragColor;
+uniform sampler2D uTarget;
+uniform float aspectRatio;
+uniform vec3 color;
+uniform vec2 point;
+uniform float radius;
+void main () {
+    vec2 p = vUv - point.xy;
+    // x 方向按宽高比拉伸，保证高斯核在屏幕空间是正圆
+    p.x *= aspectRatio;
+    vec3 splat = exp(-dot(p, p) / radius) * color;
+    vec3 base = texture(uTarget, vUv).xyz;
+    fragColor = vec4(base + splat, 1.0);
+}`
+
+        // 手工双线性采样，不依赖浮点纹理的线性过滤支持
+        var BILERP = `vec4 bilerp (sampler2D sam, vec2 uv, vec2 tsize) {
+    vec2 st = uv / tsize - 0.5;
+    vec2 iuv = floor(st);
+    vec2 fuv = fract(st);
+    vec4 a = texture(sam, (iuv + vec2(0.5, 0.5)) * tsize);
+    vec4 b = texture(sam, (iuv + vec2(1.5, 0.5)) * tsize);
+    vec4 c = texture(sam, (iuv + vec2(0.5, 1.5)) * tsize);
+    vec4 d = texture(sam, (iuv + vec2(1.5, 1.5)) * tsize);
+    return mix(mix(a, b, fuv.x), mix(c, d, fuv.x), fuv.y);
+}`
+
+        var ADVECTION_FRAG = `${HEAD}
+in vec2 vUv;
+out vec4 fragColor;
+uniform sampler2D uVelocity;
+uniform sampler2D uSource;
+uniform vec2 texelSize;
+uniform vec2 dyeTexelSize;
+uniform float dt;
+uniform float dissipation;
+${BILERP}
+void main () {
+    vec2 coord = vUv - dt * bilerp(uVelocity, vUv, texelSize).xy * texelSize;
+    vec4 result = bilerp(uSource, coord, dyeTexelSize);
+    float decay = 1.0 + dissipation * dt;
+    fragColor = result / decay;
+}`
+
+        var CURL_FRAG = `${HEAD}
+in vec2 vUv;
+in vec2 vL;
+in vec2 vR;
+in vec2 vT;
+in vec2 vB;
+out vec4 fragColor;
+uniform sampler2D uVelocity;
+void main () {
+    float L = texture(uVelocity, vL).y;
+    float R = texture(uVelocity, vR).y;
+    float T = texture(uVelocity, vT).x;
+    float B = texture(uVelocity, vB).x;
+    float vorticity = R - L - T + B;
+    fragColor = vec4(0.5 * vorticity, 0.0, 0.0, 1.0);
+}`
+
+        var VORTICITY_FRAG = `${HEAD}
+in vec2 vUv;
+in vec2 vL;
+in vec2 vR;
+in vec2 vT;
+in vec2 vB;
+out vec4 fragColor;
+uniform sampler2D uVelocity;
+uniform sampler2D uCurl;
+uniform float curl;
+uniform float dt;
+void main () {
+    float L = texture(uCurl, vL).x;
+    float R = texture(uCurl, vR).x;
+    float T = texture(uCurl, vT).x;
+    float B = texture(uCurl, vB).x;
+    float C = texture(uCurl, vUv).x;
+    vec2 force = 0.5 * vec2(abs(T) - abs(B), abs(R) - abs(L));
+    force /= length(force) + 0.0001;
+    force *= curl * C;
+    force.y *= -1.0;
+    vec2 velocity = texture(uVelocity, vUv).xy;
+    velocity += force * dt;
+    velocity = min(max(velocity, -1000.0), 1000.0);
+    fragColor = vec4(velocity, 0.0, 1.0);
+}`
+
+        var DIVERGENCE_FRAG = `${HEAD}
+in vec2 vUv;
+in vec2 vL;
+in vec2 vR;
+in vec2 vT;
+in vec2 vB;
+out vec4 fragColor;
+uniform sampler2D uVelocity;
+void main () {
+    float L = texture(uVelocity, vL).x;
+    float R = texture(uVelocity, vR).x;
+    float T = texture(uVelocity, vT).y;
+    float B = texture(uVelocity, vB).y;
+    vec2 C = texture(uVelocity, vUv).xy;
+    if (vL.x < 0.0) { L = -C.x; }
+    if (vR.x > 1.0) { R = -C.x; }
+    if (vT.y > 1.0) { T = -C.y; }
+    if (vB.y < 0.0) { B = -C.y; }
+    float div = 0.5 * (R - L + T - B);
+    fragColor = vec4(div, 0.0, 0.0, 1.0);
+}`
+
+        var PRESSURE_FRAG = `${HEAD}
+in vec2 vUv;
+in vec2 vL;
+in vec2 vR;
+in vec2 vT;
+in vec2 vB;
+out vec4 fragColor;
+uniform sampler2D uPressure;
+uniform sampler2D uDivergence;
+void main () {
+    float L = texture(uPressure, vL).x;
+    float R = texture(uPressure, vR).x;
+    float T = texture(uPressure, vT).x;
+    float B = texture(uPressure, vB).x;
+    float divergence = texture(uDivergence, vUv).x;
+    float pressure = (L + R + B + T - divergence) * 0.25;
+    fragColor = vec4(pressure, 0.0, 0.0, 1.0);
+}`
+
+        var GRADIENT_FRAG = `${HEAD}
+in vec2 vUv;
+in vec2 vL;
+in vec2 vR;
+in vec2 vT;
+in vec2 vB;
+out vec4 fragColor;
+uniform sampler2D uPressure;
+uniform sampler2D uVelocity;
+void main () {
+    float L = texture(uPressure, vL).x;
+    float R = texture(uPressure, vR).x;
+    float T = texture(uPressure, vT).x;
+    float B = texture(uPressure, vB).x;
+    vec2 velocity = texture(uVelocity, vUv).xy;
+    velocity.xy -= vec2(R - L, T - B);
+    fragColor = vec4(velocity, 0.0, 1.0);
+}`
+
+        var DISPLAY_FRAG = `${HEAD}
+in vec2 vUv;
+out vec4 fragColor;
+uniform sampler2D uTexture;
+uniform vec2 uSize;
+uniform float uRadius;
+uniform vec3 uBase;
+float sdRoundedBox (vec2 p, vec2 b, float r) {
+    vec2 q = abs(p) - b + r;
+    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+}
+void main () {
+    vec3 dye = texture(uTexture, vUv).rgb;
+    // 指数色调映射：暗部沉入底色，亮部柔和压向白，不会硬切
+    vec3 col = vec3(1.0) - exp(-(uBase + dye * 1.5));
+    vec2 p = (vUv - 0.5) * uSize;
+    float d = sdRoundedBox(p, uSize * 0.5, uRadius);
+    float inside = 1.0 - smoothstep(-1.0, 1.0, d);
+    // 内侧描边：贴近轮廓 2px 内提亮，做出玻璃边缘的转折
+    col += vec3(0.085, 0.092, 0.125) * smoothstep(-2.5, -0.4, d) * inside;
+    fragColor = vec4(col, inside);
+}`
+
+        /* ---------- GL 基础设施 ---------- */
+
+        function compile(type, source) {
+            var shader = gl.createShader(type)
+            gl.shaderSource(shader, source)
+            gl.compileShader(shader)
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                throw new Error('着色器编译失败：' + gl.getShaderInfoLog(shader))
+            }
+            return shader
+        }
+
+        function createProgram(fragSource) {
+            var program = gl.createProgram()
+            gl.attachShader(program, compile(gl.VERTEX_SHADER, VERT))
+            gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragSource))
+            gl.linkProgram(program)
+            if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+                throw new Error('着色器程序链接失败：' + gl.getProgramInfoLog(program))
+            }
+            var uniforms = {}
+            var count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS)
+            for (var i = 0; i < count; i++) {
+                var info = gl.getActiveUniform(program, i)
+                uniforms[info.name] = gl.getUniformLocation(program, info.name)
+            }
+            return {
+                u: uniforms,
+                bind: function () {
+                    gl.useProgram(program)
+                }
+            }
+        }
+
+        function createFbo(width, height) {
+            gl.activeTexture(gl.TEXTURE0)
+            var texture = gl.createTexture()
+            gl.bindTexture(gl.TEXTURE_2D, texture)
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null)
+
+            var fbo = gl.createFramebuffer()
+            gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0)
+            gl.viewport(0, 0, width, height)
+            gl.clearColor(0, 0, 0, 1)
+            gl.clear(gl.COLOR_BUFFER_BIT)
+
+            return {
+                // fbo 必须一并带出：少了它，blit 里的 bindFramebuffer 会拿到 undefined
+                // （等价于 null = 默认帧缓冲），于是每一趟模拟都画到屏幕上，离屏纹理永远是空的
+                fbo: fbo,
+                width: width,
+                height: height,
+                texelSizeX: 1 / width,
+                texelSizeY: 1 / height,
+                attach: function (unit) {
+                    gl.activeTexture(gl.TEXTURE0 + unit)
+                    gl.bindTexture(gl.TEXTURE_2D, texture)
+                    return unit
+                }
+            }
+        }
+
+        function createDoubleFbo(width, height) {
+            var first = createFbo(width, height)
+            var second = createFbo(width, height)
+            return {
+                texelSizeX: first.texelSizeX,
+                texelSizeY: first.texelSizeY,
+                width: width,
+                height: height,
+                read: function () {
+                    return first
+                },
+                write: function () {
+                    return second
+                },
+                swap: function () {
+                    var temp = first
+                    first = second
+                    second = temp
+                }
+            }
+        }
+
+        var clearProgram = createProgram(CLEAR_FRAG)
+        var splatProgram = createProgram(SPLAT_FRAG)
+        var advectionProgram = createProgram(ADVECTION_FRAG)
+        var curlProgram = createProgram(CURL_FRAG)
+        var vorticityProgram = createProgram(VORTICITY_FRAG)
+        var divergenceProgram = createProgram(DIVERGENCE_FRAG)
+        var pressureProgram = createProgram(PRESSURE_FRAG)
+        var gradientProgram = createProgram(GRADIENT_FRAG)
+        var displayProgram = createProgram(DISPLAY_FRAG)
+
+        // 用 TRIANGLE_STRIP 四个顶点直接绘制，不走索引缓冲：
+        // 部分软件光栅化后端（GPU 被浏览器拉黑时回退到它）用 drawElements 画全屏四边形
+        // 只覆盖约 3/4 像素，画面会被斜切掉一角，且 glError 仍为 0
+        var quad = gl.createBuffer()
+        gl.bindBuffer(gl.ARRAY_BUFFER, quad)
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+        gl.enableVertexAttribArray(0)
+
+        function blit(target) {
+            if (target) {
+                gl.viewport(0, 0, target.width, target.height)
+                gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo)
+            } else {
+                gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight)
+                gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+            }
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+        }
+
+        /* ---------- 状态 ---------- */
+
+        var velocity = null
+        var dye = null
+        var curlFbo = null
+        var divergenceFbo = null
+        var pressure = null
+
+        var width = 0
+        var height = 0
+        var surfaceWidth = 0
+        var surfaceHeight = 0
+        var radius = 12
+        var aspect = 1
+
+        var raf = 0
+        var running = false
+        var lastTime = 0
+        var clock = 0
+        var hue = 0
+        var visible = true
+
+        var pointer = { u: 0.5, v: 0.5, x: 0, y: 0, px: 0, py: 0, inside: false, moved: false, lastActive: -Infinity }
+
+        function paletteAt(t) {
+            var n = PALETTE.length
+            var x = ((t % 1) + 1) % 1 * n
+            var i = Math.floor(x)
+            var f = x - i
+            var s = f * f * (3 - 2 * f)
+            var a = PALETTE[i % n]
+            var b = PALETTE[(i + 1) % n]
+            return [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, a[2] + (b[2] - a[2]) * s]
+        }
+
+        function tintAt(offset, strength) {
+            var c = paletteAt(hue + offset)
+            return [c[0] * strength, c[1] * strength, c[2] * strength]
+        }
+
+        function splat(x, y, vx, vy, rgb, splatRadius) {
+            splatProgram.bind()
+            gl.uniform1i(splatProgram.u.uTarget, velocity.read().attach(0))
+            gl.uniform1f(splatProgram.u.aspectRatio, aspect)
+            gl.uniform1f(splatProgram.u.radius, splatRadius)
+            gl.uniform2f(splatProgram.u.point, x, y)
+            gl.uniform3f(splatProgram.u.color, vx, vy, 0)
+            blit(velocity.write())
+            velocity.swap()
+
+            gl.uniform1i(splatProgram.u.uTarget, dye.read().attach(0))
+            gl.uniform3f(splatProgram.u.color, rgb[0], rgb[1], rgb[2])
+            blit(dye.write())
+            dye.swap()
+        }
+
+        function seed() {
+            for (var i = 0; i < SEED_BLOBS; i++) {
+                splat(
+                    0.13 + (0.74 * i) / (SEED_BLOBS - 1),
+                    0.5 + 0.26 * Math.sin(i * 1.9),
+                    (Math.random() - 0.5) * 40,
+                    (Math.random() - 0.5) * 40,
+                    tintAt(i / SEED_BLOBS, SEED_DYE),
+                    0.028
+                )
+            }
+        }
+
+        function burstAt(x, y) {
+            var rgb = tintAt(Math.random(), BURST_DYE)
+            for (var i = 0; i < 11; i++) {
+                var a = (i / 11) * Math.PI * 2 + Math.random() * 0.4
+                var r = 0.02 + Math.random() * 0.05
+                var speed = 240 + Math.random() * 180
+                splat(
+                    x + Math.cos(a) * r,
+                    y + Math.sin(a) * r,
+                    Math.cos(a) * speed,
+                    Math.sin(a) * speed,
+                    rgb,
+                    BURST_SPOKE_RADIUS
+                )
+            }
+            splat(x, y, 0, 0, rgb, BURST_CORE_RADIUS)
+        }
+
+        function step(dt) {
+            curlProgram.bind()
+            gl.uniform2f(curlProgram.u.texelSize, velocity.texelSizeX, velocity.texelSizeY)
+            gl.uniform1i(curlProgram.u.uVelocity, velocity.read().attach(0))
+            blit(curlFbo)
+
+            vorticityProgram.bind()
+            gl.uniform2f(vorticityProgram.u.texelSize, velocity.texelSizeX, velocity.texelSizeY)
+            gl.uniform1i(vorticityProgram.u.uVelocity, velocity.read().attach(0))
+            gl.uniform1i(vorticityProgram.u.uCurl, curlFbo.attach(1))
+            gl.uniform1f(vorticityProgram.u.curl, 26)
+            gl.uniform1f(vorticityProgram.u.dt, dt)
+            blit(velocity.write())
+            velocity.swap()
+
+            divergenceProgram.bind()
+            gl.uniform2f(divergenceProgram.u.texelSize, velocity.texelSizeX, velocity.texelSizeY)
+            gl.uniform1i(divergenceProgram.u.uVelocity, velocity.read().attach(0))
+            blit(divergenceFbo)
+
+            clearProgram.bind()
+            gl.uniform1i(clearProgram.u.uTexture, pressure.read().attach(0))
+            gl.uniform1f(clearProgram.u.value, 0.8)
+            blit(pressure.write())
+            pressure.swap()
+
+            pressureProgram.bind()
+            gl.uniform2f(pressureProgram.u.texelSize, velocity.texelSizeX, velocity.texelSizeY)
+            gl.uniform1i(pressureProgram.u.uDivergence, divergenceFbo.attach(0))
+            for (var i = 0; i < 22; i++) {
+                gl.uniform1i(pressureProgram.u.uPressure, pressure.read().attach(1))
+                blit(pressure.write())
+                pressure.swap()
+            }
+
+            gradientProgram.bind()
+            gl.uniform2f(gradientProgram.u.texelSize, velocity.texelSizeX, velocity.texelSizeY)
+            gl.uniform1i(gradientProgram.u.uPressure, pressure.read().attach(0))
+            gl.uniform1i(gradientProgram.u.uVelocity, velocity.read().attach(1))
+            blit(velocity.write())
+            velocity.swap()
+
+            advectionProgram.bind()
+            gl.uniform2f(advectionProgram.u.texelSize, velocity.texelSizeX, velocity.texelSizeY)
+            gl.uniform2f(advectionProgram.u.dyeTexelSize, velocity.texelSizeX, velocity.texelSizeY)
+            gl.uniform1i(advectionProgram.u.uVelocity, velocity.read().attach(0))
+            gl.uniform1i(advectionProgram.u.uSource, velocity.read().attach(0))
+            gl.uniform1f(advectionProgram.u.dt, dt)
+            gl.uniform1f(advectionProgram.u.dissipation, 0.25)
+            blit(velocity.write())
+            velocity.swap()
+
+            gl.uniform2f(advectionProgram.u.dyeTexelSize, dye.texelSizeX, dye.texelSizeY)
+            gl.uniform1i(advectionProgram.u.uVelocity, velocity.read().attach(0))
+            gl.uniform1i(advectionProgram.u.uSource, dye.read().attach(1))
+            gl.uniform1f(advectionProgram.u.dissipation, 0.55)
+            blit(dye.write())
+            dye.swap()
+        }
+
+        function render() {
+            displayProgram.bind()
+            gl.uniform1i(displayProgram.u.uTexture, dye.read().attach(0))
+            gl.uniform2f(displayProgram.u.uSize, width, height)
+            gl.uniform1f(displayProgram.u.uRadius, radius)
+            gl.uniform3f(displayProgram.u.uBase, BASE_COLOR[0], BASE_COLOR[1], BASE_COLOR[2])
+            blit(null)
+        }
+
+        function stepAmbient(dt) {
+            var stirring = pointer.inside && clock - pointer.lastActive < AMBIENT_SUPPRESS_SEC
+            var gain = stirring ? AMBIENT_HOVER_DAMP : 1
+            var amount = AMBIENT_DYE_PER_SEC * dt * gain
+            for (var i = 0; i < AMBIENT_SOURCES.length; i++) {
+                var s = AMBIENT_SOURCES[i]
+                var x = 0.5 + s.ax * Math.sin(clock * s.sx + s.px)
+                var y = 0.5 + s.ay * Math.cos(clock * s.sy + s.py)
+                // 位置对时间求导即注入速度的方向，源沿自己的路径「推」着流体走
+                var dx = s.ax * s.sx * Math.cos(clock * s.sx + s.px)
+                var dy = -s.ay * s.sy * Math.sin(clock * s.sy + s.py)
+                splat(
+                    x,
+                    y,
+                    dx * width * AMBIENT_SPEED_GAIN * gain,
+                    dy * height * AMBIENT_SPEED_GAIN * gain,
+                    tintAt(i * 0.31, amount),
+                    AMBIENT_RADIUS
+                )
+            }
+        }
+
+        function frame(now) {
+            raf = 0
+            if (!running) return
+            raf = window.requestAnimationFrame(frame)
+
+            var dt = Math.min((now - lastTime) / 1000, MAX_DT)
+            lastTime = now
+            clock += dt
+            hue += dt * HUE_DRIFT
+
+            // 指针拖拽：把本帧位移换算成速度，与帧率无关
+            if (pointer.moved && pointer.inside) {
+                var instant = Math.max(dt, MIN_DT)
+                var vx = ((pointer.x - pointer.px) / instant) * DRAG_GAIN
+                var vy = ((pointer.y - pointer.py) / instant) * DRAG_GAIN
+                var speed = Math.hypot(vx, vy)
+                if (speed > MAX_SPEED) {
+                    vx = (vx / speed) * MAX_SPEED
+                    vy = (vy / speed) * MAX_SPEED
+                }
+                if (speed > 0.5) splat(pointer.u, pointer.v, vx, vy, tintAt(0, DRAG_DYE), DRAG_RADIUS)
+                pointer.px = pointer.x
+                pointer.py = pointer.y
+                pointer.moved = false
+            }
+
+            if (!reduced) stepAmbient(dt)
+
+            gl.disable(gl.BLEND)
+            step(dt)
+            render()
+        }
+
+        function start() {
+            if (running) return
+            running = true
+            lastTime = performance.now()
+            if (!raf) raf = window.requestAnimationFrame(frame)
+        }
+
+        function stop() {
+            if (!running) return
+            running = false
+            if (raf) {
+                window.cancelAnimationFrame(raf)
+                raf = 0
+            }
+        }
+
+        function resize() {
+            var box = host.getBoundingClientRect()
+            var dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
+            var nextW = Math.max(16, Math.round(box.width * dpr))
+            var nextH = Math.max(16, Math.round(box.height * dpr))
+            // 圆角取自计算样式；这里写的是 px，百分比圆角需要按边长换算，故只取纯数值
+            var nextRadius = Math.round(
+                Math.min(
+                    (parseFloat(getComputedStyle(host).borderRadius) || 0) * dpr,
+                    Math.min(nextW, nextH) / 2
+                )
+            )
+            if (nextW === width && nextH === height && nextRadius === radius) return
+
+            width = nextW
+            height = nextH
+            radius = nextRadius
+            surfaceWidth = box.width
+            surfaceHeight = box.height
+            aspect = width / height
+            canvas.width = width
+            canvas.height = height
+
+            var velW = Math.max(8, Math.round(width / VELOCITY_SCALE))
+            var velH = Math.max(8, Math.round(height / VELOCITY_SCALE))
+            velocity = createDoubleFbo(velW, velH)
+            dye = createDoubleFbo(width, height)
+            curlFbo = createFbo(velW, velH)
+            divergenceFbo = createFbo(velW, velH)
+            pressure = createDoubleFbo(velW, velH)
+            seed()
+        }
+
+        function readPointer(event) {
+            var box = host.getBoundingClientRect()
+            var u = (event.clientX - box.left) / Math.max(1, surfaceWidth)
+            var v = 1 - (event.clientY - box.top) / Math.max(1, surfaceHeight)
+            return {
+                u: u,
+                v: v,
+                x: u * width,
+                y: v * height,
+                inside: u >= 0 && u <= 1 && v >= 0 && v <= 1
+            }
+        }
+
+        host.addEventListener('pointermove', function (event) {
+            var p = readPointer(event)
+            if (p.inside !== pointer.inside) {
+                pointer.inside = p.inside
+                pointer.px = p.x
+                pointer.py = p.y
+            }
+            pointer.u = p.u
+            pointer.v = p.v
+            pointer.x = p.x
+            pointer.y = p.y
+            if (p.inside) {
+                pointer.moved = true
+                pointer.lastActive = clock
+            }
+        })
+
+        host.addEventListener('pointerleave', function () {
+            pointer.inside = false
+            pointer.moved = false
+        })
+
+        // 按下时爆发一次；不阻断默认行为，锚点跳转照常
+        host.addEventListener('pointerdown', function (event) {
+            var p = readPointer(event)
+            if (!p.inside) return
+            pointer.inside = true
+            pointer.u = p.u
+            pointer.v = p.v
+            pointer.x = p.x
+            pointer.y = p.y
+            pointer.px = p.x
+            pointer.py = p.y
+            pointer.moved = false
+            pointer.lastActive = clock
+            burstAt(p.u, p.v)
+        })
+
+        function refresh() {
+            if (visible && !document.hidden) start()
+            else stop()
+        }
+
+        document.addEventListener('visibilitychange', refresh)
+
+        if (window.IntersectionObserver) {
+            new IntersectionObserver(
+                function (entries) {
+                    visible = entries[0].isIntersecting
+                    refresh()
+                },
+                { threshold: 0 }
+            ).observe(host)
+        }
+
+        if (window.ResizeObserver) {
+            new ResizeObserver(function () {
+                resize()
+            }).observe(host)
+        }
+
+        resize()
+        refresh()
+    })()
+</script>

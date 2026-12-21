@@ -1,0 +1,658 @@
+/* 文件管理视图 - 编辑区样式（布局 / 目录树 / 多标签 / 搜索栏 / Markdown 预览） */
+
+/* 目录与编辑器占满内容区，路径和文件状态共用底栏。 */
+.file-page {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.file-panel {
+    position: relative;
+    display: flex;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+}
+
+/* 目录面板收起时的悬浮打开按钮：贴在编辑区左上角，不占布局 */
+.browser-open-btn {
+    position: absolute;
+    top: 4px;
+    left: 6px;
+    z-index: 20;
+    background: var(--card);
+    border: 1px solid var(--line);
+}
+
+/* 目录隐藏后首个窗格给悬浮打开按钮让位，避免压住第一个标签 */
+.file-page.is-browser-hidden .editor-pane.is-first-pane .editor-tabs {
+    padding-left: 46px;
+}
+
+/* 编辑区容器：本身透明（卡片外观在窗格叶子 .editor-pane 上），
+   内部是递归的窗格树（EditorPaneTree）——单窗格时视觉与拆分前一致 */
+.file-viewer {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+}
+
+/* 底栏紧贴下方卡片，不再额外留上边距 */
+.workspace-status {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    min-height: 28px;
+    gap: 10px;
+    padding: 0 12px 0 6px;
+    color: var(--ink-soft);
+    font-size: 11px;
+}
+
+.workspace-breadcrumbs,
+.task-workspace-bar {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+.workspace-breadcrumbs {
+    flex: 1;
+    overflow: hidden;
+}
+
+.workspace-breadcrumbs svg {
+    flex-shrink: 0;
+    width: 12px;
+    height: 12px;
+    color: var(--ink-faint);
+}
+
+.workspace-breadcrumbs span,
+.workspace-task-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.breadcrumb-part {
+    min-width: 0;
+    overflow: hidden;
+    padding: 3px 2px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.breadcrumb-part:hover,
+.breadcrumb-part:focus-visible {
+    background: var(--line);
+    color: var(--ink);
+}
+
+.breadcrumb-menu {
+    position: fixed;
+    z-index: 1000;
+    width: 250px;
+    max-height: min(60vh, 480px);
+    overflow: auto;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-card);
+}
+
+.breadcrumb-menu.is-closing {
+    pointer-events: none;
+}
+
+.breadcrumb-entry {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--dur-fast) var(--ease-motion);
+}
+
+.breadcrumb-entry:hover,
+.breadcrumb-entry:focus-visible {
+    background: var(--on-surface-hover);
+}
+
+.breadcrumb-entry svg {
+    flex: 0 0 15px;
+    width: 15px;
+    height: 15px;
+}
+
+.breadcrumb-entry span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.breadcrumb-message {
+    padding: 8px;
+    color: var(--ink-soft);
+}
+
+.task-workspace-bar {
+    max-width: 44%;
+    gap: 4px;
+}
+
+/* 任务工作区标识：与路径分隔，避免和旁边按钮糊在一起 */
+.workspace-tag {
+    flex-shrink: 0;
+    padding-right: 6px;
+    margin-right: 2px;
+    border-right: 1px solid var(--line);
+    color: var(--ink-faint);
+}
+
+.task-workspace-bar .btn {
+    height: 22px;
+    padding: 0 8px;
+    font-size: inherit;
+}
+
+.task-workspace-bar .workspace-task-title {
+    display: block;
+    flex-shrink: 1;
+}
+
+.workspace-editor-status {
+    flex: 0 0 auto;
+}
+
+/* ---------- 左侧目录浏览器 ---------- */
+.file-browser {
+    display: flex;
+    flex-direction: column;
+    width: var(--browser-width, 330px);
+    flex-shrink: 0;
+    min-height: 0;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    padding: 0 6px 4px;
+    overflow: hidden;
+    transition:
+        width var(--dur-base) var(--ease-motion),
+        background var(--dur-fast) var(--ease-motion);
+}
+
+/* 拖拽调整宽度时禁用宽度过渡，保证拖动跟手 */
+.file-browser.is-resizing {
+    transition: background var(--dur-fast) var(--ease-motion);
+}
+
+.browser-head {
+    display: flex;
+    align-items: center;
+    flex: 0 0 36px;
+    gap: 4px;
+    min-width: 0;
+    padding: 0 2px;
+}
+
+.browser-root {
+    flex-basis: 32px;
+    padding-inline: 7px 2px;
+}
+
+.browser-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    flex-shrink: 0;
+}
+
+.browser-path {
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.browser-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+}
+
+.directory-view-toggle {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+}
+
+.directory-view-toggle button {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+}
+
+.directory-view-toggle button:hover {
+    background: var(--soft);
+    color: var(--ink);
+}
+
+.directory-view-toggle button[aria-pressed='true'] {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+}
+
+.directory-view-toggle svg {
+    width: 14px;
+    height: 14px;
+}
+
+.browser-head .icon-btn {
+    flex-shrink: 0;
+    width: 25px;
+    height: 25px;
+}
+
+.browser-head .icon-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+.browser-toolbar .icon-btn.is-on {
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+}
+
+/* 工具栏图标按钮禁用态（如无打开文件时的定位按钮） */
+.browser-toolbar .icon-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* 一键折叠（实心图标）置灰：实心图形半透明后仍偏深，
+   禁用时图标显式压成浅灰，与定位按钮等线性图标的禁用观感一致 */
+.browser-toolbar .collapse-all-btn:disabled {
+    opacity: 0.45;
+}
+
+.browser-toolbar .collapse-all-btn:disabled svg {
+    color: var(--ink-faint);
+}
+
+/* 目录宽度拖拽手柄：位于目录面板与编辑区之间 */
+/* 手柄覆盖两栏间隙，拖动时不改变内容区尺寸。 */
+.browser-resizer {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 8px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: ew-resize;
+}
+
+.browser-resizer::after {
+    content: '';
+    width: 2px;
+    height: 44px;
+    border-radius: 2px;
+    background: var(--line);
+    transition: background var(--dur-fast) var(--ease-motion);
+}
+
+.browser-resizer:hover::after,
+.browser-resizer.is-dragging::after {
+    background: var(--accent);
+}
+
+/* 目录树区域：包裹列表与框选矩形（框选矩形以此为定位基准），占满面板剩余高度 */
+.tree-area {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.tree-area::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 220px;
+    background: url('../../assets/card-workspace.png') right bottom / contain no-repeat;
+    opacity: 0.35;
+    pointer-events: none;
+}
+
+.tree-list {
+    position: relative;
+    list-style: none;
+    margin: 0;
+    padding: 0 0 6px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+/* 框选拖拽中：禁止文本被鼠标划选，保持框选手感 */
+.tree-list.is-selecting {
+    user-select: none;
+}
+
+.tree-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 24px;
+    padding: 3px 6px;
+    border-radius: 5px;
+    cursor: pointer;
+    min-width: 0;
+    transition:
+        background var(--dur-fast) var(--ease-motion),
+        color var(--dur-fast) var(--ease-motion);
+}
+
+/* 目录树条目过渡（TransitionGroup name="tree"）：新增自左侧滑入、删除向右滑出——
+   横向位移贴合目录层级的横向语义。transition 用 !important 提升优先级，
+   避免被 .tree-item 自身同特异性的 hover 过渡盖掉而静默失效 */
+.tree-enter-active {
+    transition:
+        opacity var(--dur-base) var(--ease-motion),
+        transform var(--dur-base) var(--ease-motion) !important;
+}
+
+.tree-enter-from {
+    opacity: 0;
+    transform: translateX(-24px);
+}
+
+.tree-leave-active {
+    /* 不可脱离文档流：列表是 flex 容器，绝对定位子元素的 static position 会被解析为
+       「假设它是唯一 flex item」的位置（即容器顶部），离场条目会跳到列表顶上去。
+       保持占位，离场结束后由 .tree-move 平滑收拢后续条目 */
+    transition:
+        opacity var(--dur-fast) var(--ease-motion),
+        transform var(--dur-fast) var(--ease-motion) !important;
+}
+
+.tree-leave-to {
+    opacity: 0;
+    transform: translateX(24px);
+}
+
+/* 条目增删后的重排平滑 */
+.tree-move {
+    transition: transform var(--dur-base) var(--ease-motion) !important;
+}
+
+/* 批量刷新挂起：目录树改用 tree-* 过渡类后，全局 .list-suppress 的挂起语义需在此同步
+   （多轮写回时 FLIP 会把仍在播放的动画反复拉起，表现为整列表抖动） */
+.list-suppress .tree-enter-active,
+.list-suppress .tree-leave-active,
+.list-suppress .tree-move {
+    transition: none !important;
+    animation: none !important;
+}
+
+.list-suppress .tree-enter-from,
+.list-suppress .tree-leave-to {
+    opacity: 1;
+    transform: none;
+}
+
+/* 「减少动态效果」兜底：上方 !important 会盖过全局 reduce 规则，须同特异性后写还原 */
+@media (prefers-reduced-motion: reduce) {
+    .tree-enter-active,
+    .tree-leave-active,
+    .tree-move {
+        transition-duration: 0.01ms !important;
+        transition-delay: 0ms !important;
+    }
+}
+
+.tree-item:hover {
+    background: var(--soft);
+}
+
+.tree-item.is-active {
+    background: var(--accent-soft);
+}
+
+/* 多选选中态：浅蓝着底（与已打开文件的 .is-active 深一档区分） */
+.tree-item.is-selected {
+    background: var(--accent-pale);
+}
+
+.tree-item.is-selected:hover {
+    background: var(--accent-soft);
+}
+
+/* 剪切（待移动）态：虚线描边 + 内容淡化，直观区分已标记剪切的条目 */
+.tree-item.is-cut {
+    outline: 1px dashed var(--accent);
+    outline-offset: -1px;
+    opacity: 0.6;
+}
+
+/* 鼠标拖拽框选矩形：半透明强调色描边 + 淡蓝填充 */
+.select-band {
+    position: absolute;
+    z-index: 2;
+    background: var(--accent-pale);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    pointer-events: none;
+}
+
+/* 拖拽移动的目标目录：蓝色描边高亮 */
+.tree-item.is-drag-target {
+    outline: 1.5px solid var(--accent);
+    outline-offset: -1.5px;
+    background: var(--accent-pale);
+}
+
+/* 已打开为标签的文件：右侧蓝色小点标记 */
+.tree-item.is-open::after {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+}
+
+/* 展开箭头：收起朝右，展开旋转 90° 朝下 */
+.tree-twisty {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    color: var(--ink-faint);
+    transition: transform var(--dur-base) var(--ease-motion);
+}
+
+.tree-twisty.is-rotated {
+    transform: rotate(90deg);
+}
+
+.twisty-icon {
+    width: 14px;
+    height: 14px;
+}
+
+/* 文件行箭头占位圆点，与目录箭头对齐 */
+.twisty-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--line-strong);
+}
+
+/* 节点懒加载中的小转圈 */
+.tree-spinner {
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    flex-shrink: 0;
+    animation: tree-spin 0.7s linear infinite;
+}
+
+@keyframes tree-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.file-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    color: var(--ink-faint);
+}
+
+.file-icon.is-dir {
+    color: var(--running);
+}
+
+.file-icon.is-text {
+    color: var(--accent);
+}
+
+.file-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.file-size {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-faint);
+}
+
+/* 转换产物标记：由文档转换生成的 .md 显示「已转换」小 chip，悬浮显示源文档路径 */
+.conv-badge {
+    flex-shrink: 0;
+    font-family: var(--font-sans);
+    font-size: 10px;
+    line-height: 1;
+    padding: 2px 6px;
+    margin-left: 4px;
+    border-radius: 999px;
+    background: var(--accent-pale);
+    color: var(--accent);
+}
+
+/* 转换产物「打开原始文档」按钮：默认隐藏，行悬浮或按钮聚焦时显示 */
+.conv-open-btn {
+    flex-shrink: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-fast) var(--ease-motion);
+}
+
+.tree-item:hover .conv-open-btn,
+.conv-open-btn:focus-within {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* 任务归属标记：弱化小 chip，hover 变强调色提示可点击跳转任务详情；
+   任务标题过长时截断省略，完整标题见 hover tooltip */
+.task-owner-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+    min-width: 0;
+    max-width: 132px;
+    font-family: var(--font-sans);
+    font-size: 10px;
+    line-height: 1;
+    padding: 2px 5px;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-faint);
+    cursor: pointer;
+    transition:
+        background var(--dur-fast) var(--ease-motion),
+        color var(--dur-fast) var(--ease-motion);
+}
+
+.task-owner-chip:hover {
+    background: var(--soft);
+    color: var(--accent);
+}
+
+/* 任务数量标记（祖先目录聚合）：强调色浅底区分于任务归属 chip，不可点击 */
+.task-owner-chip.is-count {
+    cursor: default;
+    background: var(--accent-pale);
+    color: var(--accent);
+}
+
+.task-owner-chip.is-count:hover {
+    background: var(--accent-pale);
+    color: var(--accent);
+}
+
+.task-owner-icon {
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+}
+
+.task-owner-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

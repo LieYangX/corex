@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>CoreX</title>
+        <link rel="icon" href="/logo.png" />
+        <script>
+            // 首帧前应用已保存的主题：启动遮罩（内联 CSS）需按 <html data-theme> 渲染，
+            // 而 JS 模块（main.ts）加载较晚，遮罩首帧颜色只能在此处提前定稿。
+            // 与 main.ts 防白闪逻辑一致：优先本地保存值（corex-theme），其次跟随系统偏好。
+            ;(function () {
+                try {
+                    var saved = localStorage.getItem('corex-theme')
+                    var theme =
+                        saved === 'light' || saved === 'dark'
+                            ? saved
+                            : window.matchMedia('(prefers-color-scheme: dark)').matches
+                              ? 'dark'
+                              : 'light'
+                    document.documentElement.setAttribute('data-theme', theme)
+                } catch (error) {
+                    // localStorage 不可用（隐私模式等）：保持默认浅色
+                }
+            })()
+        </script>
+        <style>
+            /* ---------- 启动遮罩（应用挂载前显示，挂载后由 main.ts 淡出移除）----------
+               目的：避免窗口首帧白屏 —— 首帧就绘制品牌遮罩，JS 加载期间不再露出空白页。
+               主题由上方 head 内联脚本在首帧前按本地保存值写入 <html data-theme>，
+               深色样式按 data-theme 选择（跟随用户设置，而非仅系统偏好）。 */
+            #app-splash {
+                position: fixed;
+                inset: 0;
+                z-index: 9999;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: #f2f1f0;
+                color: #242426;
+                transition: opacity 0.3s cubic-bezier(0.34, 1, 0.64, 1);
+            }
+
+            #app-splash.is-leaving {
+                opacity: 0;
+                pointer-events: none;
+            }
+
+            /* 深色主题：近黑画布 + 亮色文字（与设计令牌 --bg / --ink 一致） */
+            html[data-theme='dark'] #app-splash {
+                background: #19191d;
+                color: #f1eff1;
+            }
+
+            .splash-inner {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+
+            .splash-logo {
+                width: 76px;
+                height: 76px;
+                object-fit: contain;
+                /* 轻微呼吸动画：等待加载期间不呆板（曲线与全站动效令牌一致） */
+                animation: splash-breathe 2.2s cubic-bezier(0.34, 1, 0.64, 1) infinite;
+            }
+
+            .splash-name {
+                margin-top: 18px;
+                font-size: 26px;
+                font-weight: 700;
+                letter-spacing: 0.02em;
+            }
+
+            .splash-caption {
+                margin-top: 6px;
+                font-size: 11px;
+                letter-spacing: 0.3em;
+                text-transform: uppercase;
+                opacity: 0.55;
+            }
+
+            .splash-rule {
+                width: 40px;
+                height: 2px;
+                border-radius: 2px;
+                background: #2563eb;
+                margin: 20px 0 14px;
+            }
+
+            /* 深色主题下强调色换为亮蓝（与设计令牌 --accent 一致） */
+            html[data-theme='dark'] .splash-rule {
+                background: #60a5fa;
+            }
+
+            .splash-slogan {
+                font-size: 15px;
+                font-weight: 600;
+                /* 描述轮换淡入淡出过渡（与遮罩既有曲线一致） */
+                transition: opacity 0.25s cubic-bezier(0.34, 1, 0.64, 1);
+            }
+
+            .splash-sub {
+                margin-top: 8px;
+                font-size: 12px;
+                opacity: 0.55;
+                transition: opacity 0.25s cubic-bezier(0.34, 1, 0.64, 1);
+            }
+
+            @keyframes splash-breathe {
+                0%,
+                100% {
+                    transform: scale(1);
+                    opacity: 1;
+                }
+                50% {
+                    transform: scale(0.94);
+                    opacity: 0.82;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <!-- 启动遮罩：应用挂载前展示品牌（logo + 名称 + 优势标语），挂载完成后由 main.ts 淡出移除 -->
+        <div id="app-splash">
+            <div class="splash-inner">
+                <img class="splash-logo" src="/logo.png" alt="CoreX" />
+                <div class="splash-name">CoreX</div>
+                <div class="splash-caption">workflow</div>
+                <div class="splash-rule"></div>
+                <div class="splash-slogan">数据、流程与知识，汇于一处</div>
+                <div class="splash-sub">本地文件工作空间 · 可视化流程编排 · 语义知识检索</div>
+            </div>
+        </div>
+        <script>
+            // 启动遮罩描述轮换：每条标语完整展示满 1 秒后，再淡出 → 换文 → 淡入。
+            // 用递归 setTimeout 串行调度（而非 setInterval + 内部 setTimeout 叠加，
+            // 叠加会让淡出/换文/淡入错位、每条展示时长不一致）；
+            // 应用挂载后遮罩被移除，检测到脱离文档即停止轮换
+            ;(function () {
+                var splash = document.getElementById('app-splash')
+                if (!splash) return
+                var sloganEl = splash.querySelector('.splash-slogan')
+                var subEl = splash.querySelector('.splash-sub')
+                if (!sloganEl || !subEl) return
+                var slides = [
+                    {
+                        slogan: '数据、流程与知识，汇于一处',
+                        sub: '本地文件工作空间 · 可视化流程编排 · 语义知识检索'
+                    },
+                    {
+                        slogan: '从草稿到发布，一键编排',
+                        sub: '单线流程引擎 · 插件能力白名单 · 不可变版本快照'
+                    },
+                    {
+                        slogan: '你的本地工作台',
+                        sub: '文件多标签编辑 · 任务逐节点推进 · 知识库语义检索'
+                    }
+                ]
+                var index = 0
+
+                // 轮换一轮：当前标语淡出（0.25s 过渡），淡出完成后换文并淡入，
+                // 新标语完整展示 1 秒后再进入下一轮
+                function rotate() {
+                    // 遮罩已被移除（应用挂载完成）时停止轮换
+                    if (!splash.isConnected) return
+                    // 先淡出，再切换文案并淡入
+                    sloganEl.style.opacity = '0'
+                    subEl.style.opacity = '0'
+                    setTimeout(function () {
+                        index = (index + 1) % slides.length
+                        sloganEl.textContent = slides[index].slogan
+                        subEl.textContent = slides[index].sub
+                        sloganEl.style.opacity = ''
+                        subEl.style.opacity = ''
+                        // 新标语完整展示 1 秒后再进入下一轮
+                        setTimeout(rotate, 1000)
+                    }, 250)
+                }
+
+                // 首条标语完整展示 1 秒后开始轮换
+                setTimeout(rotate, 1000)
+            })()
+        </script>
+
+        <div id="app"></div>
+        <script type="module" src="/src/main.ts"></script>
+    </body>
+</html>

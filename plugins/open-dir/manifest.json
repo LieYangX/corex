@@ -1,0 +1,20 @@
+{
+    "key": "builtin.open-dir",
+    "name": "打开目录",
+    "version": "1.0.0",
+    "description": "在系统文件管理器中打开应用数据目录下的指定目录",
+    "type": "flow",
+    "apiVersion": 2,
+    "permissions": ["fs:read", "system"],
+    "paramsSchema": [
+        {
+            "key": "path",
+            "label": "目录路径",
+            "type": "string",
+            "required": true,
+            "maxLength": 200,
+            "placeholder": "如：output",
+            "description": "相对应用数据目录的路径，在资源管理器中打开；支持 {{input.x}} / {{context.x}} / {{now.date}} / {{now.datetime}} 模板"
+        }
+    ]
+}
