@@ -201,7 +201,7 @@ npm run build:linux   # Linux AppImage / deb
 
 Windows 打包末尾的 `npm run verify:native` 同时检查 ASAR 内容边界与原生模块 ABI。也可单独只读校验归档：`node scripts/verify-packaged-content.mjs <app.asar 路径>`；校验失败会非零退出，不修改现有产物。
 
-推送到 `main` 后，GitHub Actions 会自动打包，也可以在 **Actions → Package CoreX** 手动运行。安装包在对应运行的 **Artifacts** 中下载：Windows x64（NSIS）、macOS（Apple 芯片和 Intel 的 DMG）、Linux x64（AppImage 和 DEB），保留 14 天。Windows 包未做发行签名，macOS 包仅做临时签名，未经过 Apple 公证。
+推送到 `main` 或在 **Actions → Package CoreX** 手动运行时，只生成保留 14 天的 **Artifacts**。发布时，推送与 `package.json` 版本一致的标签（例如 `v1.0.2`）；全部打包通过后，工作流会在 [GitHub Releases](https://github.com/LieYangX/corex/releases) 发布 Windows x64（NSIS）、macOS（Apple 芯片和 Intel 的 DMG）和 Linux x64（AppImage 和 DEB）安装包。Windows 包未做发行签名，macOS 包仅做临时签名，未经过 Apple 公证。
 
 仓库与安装包都使用内置插件白名单；外部插件的源码、测试和安装包单独维护，不纳入 GitHub 分发。
 

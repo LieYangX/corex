@@ -3,6 +3,7 @@ name: Package CoreX
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -49,6 +50,15 @@ jobs:
           cache: npm
       - name: Verify checkout
         run: node scripts/verify-distribution-tree.mjs
+      - name: Verify release version
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo 'Release tag must match the stable version in package.json.' >&2
+            exit 1
+          fi
       - name: Install dependencies
         run: npm ci
       - name: Verify package filters
@@ -80,3 +90,46 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: CoreX-*
+          path: installers
+      - name: Publish release with all installers
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          assets=()
+          for platform in Windows-x64 macOS-arm64 macOS-x64 Linux-x64; do
+            case "$platform" in
+              Windows-x64) expected=(installers/CoreX-Windows-x64/*-setup.exe) ;;
+              macOS-arm64) expected=(installers/CoreX-macOS-arm64/*-arm64.dmg) ;;
+              macOS-x64) expected=(installers/CoreX-macOS-x64/*-x64.dmg) ;;
+              Linux-x64)
+                appimages=(installers/CoreX-Linux-x64/*.AppImage)
+                debs=(installers/CoreX-Linux-x64/*.deb)
+                [[ ${#appimages[@]} -eq 1 && ${#debs[@]} -eq 1 ]]
+                assets+=("${appimages[@]}" "${debs[@]}")
+                continue
+                ;;
+            esac
+            [[ ${#expected[@]} -eq 1 ]]
+            assets+=("${expected[@]}")
+          done
+          for asset in "${assets[@]}"; do
+            test -s "$asset"
+          done
+          gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "CoreX $GITHUB_REF_NAME" \
+            --generate-notes \
+            --notes 'Windows 安装包未经发行签名，macOS 安装包未经 Apple 公证。'
