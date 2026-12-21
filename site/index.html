@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#f5f7fc" />
+        <meta
+            name="description"
+            content="CoreX 是本地优先的桌面 AI 工作台。找资料、接续任务、编辑文件，并通过 MCP 与 Codex、Claude Code 等 AI 工具共用工作上下文。"
+        />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="CoreX · 本地 AI 工作台" />
+        <meta
+            property="og:description"
+            content="把知识、任务与文件留在本机。打开 CoreX，接着上次的工作继续。"
+        />
+        <meta property="og:url" content="https://lieyangx.github.io/corex/" />
+        <meta property="og:image" content="https://lieyangx.github.io/corex/assets/home.webp" />
+        <meta property="og:image:alt" content="CoreX 首页和恢复工作现场面板" />
+        <title>CoreX · 本地 AI 工作台</title>
+        <link rel="canonical" href="https://lieyangx.github.io/corex/" />
+        <link rel="icon" href="assets/mark.png" type="image/png" />
+        <link rel="stylesheet" href="styles.css" />
+        <script src="preview.js" defer></script>
+    </head>
+    <body id="top">
+        <a class="skip" href="#main">跳到主要内容</a>
+        <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6" /></symbol>
+            <symbol id="icon-external" viewBox="0 0 24 24">
+                <path d="M6 18 18 6M7 6h11v11" />
+            </symbol>
+            <symbol id="icon-download" viewBox="0 0 24 24">
+                <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+            </symbol>
+            <symbol id="icon-expand" viewBox="0 0 24 24">
+                <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />
+            </symbol>
+            <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+            <symbol id="icon-knowledge" viewBox="0 0 24 24">
+                <path d="M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zm9 2v14M6 9h3m-3 4h3m6-4h3m-3 4h3" />
+            </symbol>
+            <symbol id="icon-task" viewBox="0 0 24 24">
+                <path d="M5 5h14v15H5zM9 5V3h6v2M8 12l2 2 5-5m-7 8h8" />
+            </symbol>
+            <symbol id="icon-files" viewBox="0 0 24 24">
+                <path d="M3 5h18v14H3zm0 4h18m-7 0v10M6 12h5m-5 3h5" />
+            </symbol>
+            <symbol id="icon-connect" viewBox="0 0 24 24">
+                <path d="M5 12h5m4 0h5M7 10l3-3h4l3-3m-10 10 3 3h4l3 3M3 10v4m18-4v4" />
+            </symbol>
+            <symbol id="icon-transfer" viewBox="0 0 24 24">
+                <path d="M4 7h16m-5-5 5 5-5 5m5 5H4m5-5-5 5 5 5" />
+            </symbol>
+            <symbol id="icon-plugin" viewBox="0 0 24 24">
+                <path
+                    d="M4 8h5V5a3 3 0 0 1 6 0v3h5v5h-2a2 2 0 0 0 0 4h2v3h-5v-1a3 3 0 0 0-6 0v1H4z"
+                />
+            </symbol>
+        </svg>
+
+        <header class="site-header">
+            <div class="shell header-inner">
+                <a class="brand" href="#top"
+                    ><img src="assets/mark.png" width="32" height="32" alt="" /> CoreX</a
+                >
+                <nav aria-label="主导航">
+                    <a href="#preview">产品预览</a>
+                    <a href="#features">功能</a>
+                    <a href="#download">下载</a>
+                </nav>
+                <a class="repository" href="https://github.com/LieYangX/corex"
+                    >GitHub <svg class="icon"><use href="#icon-external" /></svg
+                ></a>
+            </div>
+        </header>
+
+        <main id="main">
+            <section class="hero shell" aria-labelledby="hero-title">
+                <div class="hero-copy">
+                    <div>
+                        <p class="eyebrow">
+                            <span class="status-dot"></span> 本地优先的桌面 AI 工作台
+                        </p>
+                        <h1 id="hero-title">
+                            打开工作台，<br />
+                            <span>接着上次做。</span>
+                        </h1>
+                    </div>
+                    <div class="hero-summary">
+                        <p>
+                            找回上次打开的文件，继续推进任务。知识和记忆保存在本机，也可以通过 MCP
+                            交给你已经在用的 AI 工具。
+                        </p>
+                        <div class="hero-actions">
+                            <a class="button button-primary" href="#download"
+                                ><svg class="icon"><use href="#icon-download" /></svg> 下载 CoreX</a
+                            >
+                            <a class="button button-text" href="#preview"
+                                >预览界面 <svg class="icon"><use href="#icon-arrow" /></svg
+                            ></a>
+                        </div>
+                        <p class="platform-note">
+                            Windows <span>·</span> macOS <span>·</span> Linux
+                        </p>
+                    </div>
+                </div>
+
+                <div id="preview" class="studio">
+                    <div class="studio-banner">
+                        <h2><span class="studio-cross" aria-hidden="true">✳</span> 产品实拍</h2>
+                        <span>DEMO / 示例数据</span>
+                    </div>
+                    <div class="studio-grid">
+                        <div class="studio-rail" hidden>
+                            <p class="rail-label">切换场景</p>
+                            <div
+                                class="scene-tabs"
+                                role="tablist"
+                                aria-label="CoreX 产品场景"
+                                aria-orientation="vertical"
+                            >
+                                <button
+                                    id="tab-home"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected="true"
+                                    aria-controls="scene-panel"
+                                    data-scene="home"
+                                >
+                                    <span aria-hidden="true">01</span> 首页
+                                </button>
+                                <button
+                                    id="tab-tasks"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected="false"
+                                    aria-controls="scene-panel"
+                                    tabindex="-1"
+                                    data-scene="tasks"
+                                >
+                                    <span aria-hidden="true">02</span> 任务
+                                </button>
+                                <button
+                                    id="tab-knowledge"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected="false"
+                                    aria-controls="scene-panel"
+                                    tabindex="-1"
+                                    data-scene="knowledge"
+                                >
+                                    <span aria-hidden="true">03</span> 知识全景
+                                </button>
+                                <button
+                                    id="tab-files"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected="false"
+                                    aria-controls="scene-panel"
+                                    tabindex="-1"
+                                    data-scene="files"
+                                >
+                                    <span aria-hidden="true">04</span> 文件工作区
+                                </button>
+                                <button
+                                    id="tab-transfer"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected="false"
+                                    aria-controls="scene-panel"
+                                    tabindex="-1"
+                                    data-scene="transfer"
+                                >
+                                    <span aria-hidden="true">05</span> 局域网传输
+                                </button>
+                                <button
+                                    id="tab-plugins"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected="false"
+                                    aria-controls="scene-panel"
+                                    tabindex="-1"
+                                    data-scene="plugins"
+                                >
+                                    <span aria-hidden="true">06</span> 插件
+                                </button>
+                                <button
+                                    id="tab-settings"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected="false"
+                                    aria-controls="scene-panel"
+                                    tabindex="-1"
+                                    data-scene="settings"
+                                >
+                                    <span aria-hidden="true">07</span> 设置
+                                </button>
+                                <button
+                                    id="tab-about"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected="false"
+                                    aria-controls="scene-panel"
+                                    tabindex="-1"
+                                    data-scene="about"
+                                >
+                                    <span aria-hidden="true">08</span> 关于
+                                </button>
+                            </div>
+                            <p class="rail-footer">示例数据 · 桌面应用</p>
+                        </div>
+
+                        <figure class="scene" id="scene-panel">
+                            <a
+                                id="scene-open"
+                                class="scene-shot"
+                                href="assets/home.webp"
+                                aria-label="放大首页截图"
+                            >
+                                <img
+                                    id="scene-image"
+                                    src="assets/home.webp"
+                                    width="1280"
+                                    height="672"
+                                    alt="CoreX 首页：恢复工作现场、最近任务和待办"
+                                    fetchpriority="high"
+                                />
+                                <span class="expand-label"
+                                    ><svg class="icon"><use href="#icon-expand" /></svg> 放大</span
+                                >
+                            </a>
+                            <figcaption>
+                                <strong id="scene-title">恢复上次的工作现场</strong>
+                                <span id="scene-description"
+                                    >重新打开任务的文件标签，回到之前的阅读位置；最近任务和待办也在这里。</span
+                                >
+                            </figcaption>
+                        </figure>
+                    </div>
+                </div>
+            </section>
+
+            <section class="features shell" id="features" aria-labelledby="features-title">
+                <div class="section-heading">
+                    <p class="eyebrow"><span>01 /</span> 能做什么</p>
+                    <div>
+                        <h2 id="features-title">资料、任务和 AI<br />在同一工作台。</h2>
+                        <p>
+                            把查资料、做任务和留交接串在一起。不需要为了记住上次做到哪一步，再开一份文档。
+                        </p>
+                    </div>
+                </div>
+                <div class="feature-grid">
+                    <article class="feature">
+                        <div class="feature-icon">
+                            <svg class="icon"><use href="#icon-knowledge" /></svg>
+                        </div>
+                        <h3>找资料，也找回经验</h3>
+                        <p>
+                            将 Word、Excel 转为
+                            Markdown，放进本地知识库。用语义和关键词混合检索查原文，借助 AI
+                            记忆跨会话找回经验与偏好。
+                        </p>
+                    </article>
+                    <article class="feature">
+                        <div class="feature-icon">
+                            <svg class="icon"><use href="#icon-task" /></svg>
+                        </div>
+                        <h3>按流程推进任务</h3>
+                        <p>
+                            可视化编排并发布流程。任务能推进或回退，有独立工作目录和执行轨迹；待办可设置优先级和截止时间。
+                        </p>
+                    </article>
+                    <article class="feature">
+                        <div class="feature-icon">
+                            <svg class="icon"><use href="#icon-files" /></svg>
+                        </div>
+                        <h3>在工作区写、看、改</h3>
+                        <p>
+                            多标签和分栏编辑、Markdown 与 Mermaid 预览、内置 Git
+                            历史。收藏常用文件，或用全局搜索直接打开。
+                        </p>
+                    </article>
+                    <article class="feature">
+                        <div class="feature-icon">
+                            <svg class="icon"><use href="#icon-connect" /></svg>
+                        </div>
+                        <h3>让 AI 接上同一份上下文</h3>
+                        <p>
+                            通过 MCP 将知识、记忆、任务和待办提供给 Codex、Claude
+                            Code、opencode。不必每次切换工具都重新交代背景。
+                        </p>
+                    </article>
+                    <article class="feature">
+                        <div class="feature-icon">
+                            <svg class="icon"><use href="#icon-transfer" /></svg>
+                        </div>
+                        <h3>手机扫码，直接传</h3>
+                        <p>
+                            电脑和手机连同一
+                            Wi‑Fi，就能双向传文件、文字和剪贴板内容。传输不经过外部服务器，关闭后链接失效。
+                        </p>
+                    </article>
+                    <article class="feature">
+                        <div class="feature-icon">
+                            <svg class="icon"><use href="#icon-plugin" /></svg>
+                        </div>
+                        <h3>用插件减少重复操作</h3>
+                        <p>
+                            在流程节点绑定创建文件、复制文件或打开目录等操作，也可按需导入第三方插件并检查它声明的权限。
+                        </p>
+                    </article>
+                </div>
+            </section>
+
+            <section class="workflow" aria-labelledby="workflow-title">
+                <div class="shell workflow-inner">
+                    <p class="eyebrow"><span>02 /</span> 一次工作的路径</p>
+                    <h2 id="workflow-title">从找到资料，到交接任务。</h2>
+                    <ol>
+                        <li>
+                            <span class="step-number" aria-hidden="true">01</span>
+                            <h3>查找</h3>
+                            <p>用知识库检索资料，用 AI 记忆回顾之前的结论。</p>
+                        </li>
+                        <li>
+                            <span class="step-number" aria-hidden="true">02</span>
+                            <h3>执行</h3>
+                            <p>打开任务关联目录，边编辑文件，边推进流程。</p>
+                        </li>
+                        <li>
+                            <span class="step-number" aria-hidden="true">03</span>
+                            <h3>交接</h3>
+                            <p>把结论、下一步和关联文件整理成 Markdown 交接记录。</p>
+                        </li>
+                    </ol>
+                    <p class="workflow-note">
+                        <span class="status-dot"></span> 工作数据保存在本机。开启 MCP
+                        后，由你决定连接哪些 AI 工具。
+                    </p>
+                </div>
+            </section>
+
+            <section id="download" class="download shell" aria-labelledby="download-title">
+                <div class="download-card">
+                    <div class="download-copy">
+                        <p class="eyebrow"><span>03 /</span> 开始使用</p>
+                        <h2 id="download-title">下载 CoreX</h2>
+                        <p>选择适合你电脑的安装包。下方为 v1.0.2。</p>
+                        <a
+                            class="release-link"
+                            href="https://github.com/LieYangX/corex/releases/latest"
+                            >查看最新版本 <svg class="icon"><use href="#icon-external" /></svg
+                        ></a>
+                    </div>
+                    <div class="platforms">
+                        <div class="platform">
+                            <h3>Windows</h3>
+                            <div>
+                                <a
+                                    href="https://github.com/LieYangX/corex/releases/download/v1.0.2/CoreX-1.0.2-setup.exe"
+                                    >x64 安装包 <svg class="icon"><use href="#icon-download" /></svg
+                                ></a>
+                            </div>
+                        </div>
+                        <div class="platform">
+                            <h3>macOS</h3>
+                            <div>
+                                <a
+                                    href="https://github.com/LieYangX/corex/releases/download/v1.0.2/CoreX-1.0.2-arm64.dmg"
+                                    >Apple 芯片
+                                    <svg class="icon"><use href="#icon-download" /></svg></a
+                                ><a
+                                    href="https://github.com/LieYangX/corex/releases/download/v1.0.2/CoreX-1.0.2-x64.dmg"
+                                    >Intel <svg class="icon"><use href="#icon-download" /></svg
+                                ></a>
+                            </div>
+                        </div>
+                        <div class="platform">
+                            <h3>Linux</h3>
+                            <div>
+                                <a
+                                    href="https://github.com/LieYangX/corex/releases/download/v1.0.2/CoreX-1.0.2.AppImage"
+                                    >AppImage x64
+                                    <svg class="icon"><use href="#icon-download" /></svg></a
+                                ><a
+                                    href="https://github.com/LieYangX/corex/releases/download/v1.0.2/CoreX_1.0.2_amd64.deb"
+                                    >.deb x64 <svg class="icon"><use href="#icon-download" /></svg
+                                ></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="site-footer shell">
+            <a class="brand" href="#top"
+                ><img src="assets/mark.png" width="28" height="28" alt="" /> CoreX</a
+            >
+            <span>本地 AI 工作台</span>
+            <a class="repository" href="https://github.com/LieYangX/corex"
+                >GitHub <svg class="icon"><use href="#icon-external" /></svg
+            ></a>
+        </footer>
+
+        <dialog class="image-dialog" aria-labelledby="dialog-title">
+            <div class="dialog-bar">
+                <h2 id="dialog-title">产品截图</h2>
+                <div>
+                    <a id="original-image" href="assets/home.webp" target="_blank" rel="noopener"
+                        >打开原图 <svg class="icon"><use href="#icon-external" /></svg
+                    ></a>
+                    <form method="dialog">
+                        <button type="submit" aria-label="关闭预览" autofocus>
+                            <svg class="icon"><use href="#icon-close" /></svg>
+                        </button>
+                    </form>
+                </div>
+            </div>
+            <img id="dialog-image" src="assets/home.webp" width="1280" height="672" alt="" />
+        </dialog>
+    </body>
+</html>
