@@ -3,23 +3,24 @@
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#f5f7fc" />
+        <meta name="theme-color" content="#ffffff" />
         <meta
             name="description"
-            content="CoreX 是本地优先的桌面 AI 工作台。找资料、接续任务、编辑文件，并通过 MCP 与 Codex、Claude Code 等 AI 工具共用工作上下文。"
+            content="CoreX 是人接上 AI 的最后一道桥梁。用本地工作台管理并行任务、检索不断增长的知识，并通过 MCP 让 AI 接上正在做的工作。"
         />
         <meta property="og:type" content="website" />
-        <meta property="og:title" content="CoreX · 本地 AI 工作台" />
+        <meta property="og:title" content="CoreX · 人接上 AI 的最后一道桥梁" />
         <meta
             property="og:description"
-            content="把知识、任务与文件留在本机。打开 CoreX，接着上次的工作继续。"
+            content="并行任务有进度，海量资料能找回，AI 接得上工作。少花时间翻找和重述，把时间留给判断与创造。"
         />
         <meta property="og:url" content="https://lieyangx.github.io/corex/" />
         <meta property="og:image" content="https://lieyangx.github.io/corex/assets/home.webp" />
         <meta property="og:image:alt" content="CoreX 首页和恢复工作现场面板" />
-        <title>CoreX · 本地 AI 工作台</title>
+        <title>CoreX · 人接上 AI 的最后一道桥梁</title>
         <link rel="canonical" href="https://lieyangx.github.io/corex/" />
         <link rel="icon" href="assets/mark.png" type="image/png" />
+        <script src="theme.js"></script>
         <link rel="stylesheet" href="styles.css" />
         <script src="preview.js" defer></script>
     </head>
@@ -37,6 +38,15 @@
                 <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />
             </symbol>
             <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+            <symbol id="icon-moon" viewBox="0 0 24 24">
+                <path d="M20.9 14.2a9 9 0 1 1-11.1-11 7 7 0 0 0 11.1 11Z" />
+            </symbol>
+            <symbol id="icon-sun" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="4" />
+                <path
+                    d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
+                />
+            </symbol>
             <symbol id="icon-knowledge" viewBox="0 0 24 24">
                 <path d="M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zm9 2v14M6 9h3m-3 4h3m6-4h3m-3 4h3" />
             </symbol>
@@ -66,54 +76,50 @@
                 >
                 <nav aria-label="主导航">
                     <a href="#preview">产品预览</a>
-                    <a href="#features">功能</a>
+                    <a href="#features">它能做什么</a>
                     <a href="#download">下载</a>
                 </nav>
-                <a class="repository" href="https://github.com/LieYangX/corex"
-                    >GitHub <svg class="icon"><use href="#icon-external" /></svg
-                ></a>
+                <div class="header-actions">
+                    <a class="repository" href="https://github.com/LieYangX/corex"
+                        >GitHub <svg class="icon"><use href="#icon-external" /></svg
+                    ></a>
+                    <button class="theme-toggle" type="button" aria-label="切换为深色主题" hidden>
+                        <svg class="icon" aria-hidden="true"><use href="#icon-moon" /></svg>
+                    </button>
+                </div>
             </div>
         </header>
 
         <main id="main">
-            <section class="hero shell" aria-labelledby="hero-title">
-                <div class="hero-copy">
-                    <div>
-                        <p class="eyebrow">
-                            <span class="status-dot"></span> 本地优先的桌面 AI 工作台
-                        </p>
-                        <h1 id="hero-title">
-                            打开工作台，<br />
-                            <span>接着上次做。</span>
-                        </h1>
+            <section class="hero" aria-labelledby="hero-title">
+                <div class="hero-copy shell">
+                    <p class="eyebrow"><span class="status-dot"></span> 本地优先的桌面 AI 工作台</p>
+                    <h1 id="hero-title">
+                        <span>人接上 AI 的</span>
+                        <span>最后一道桥梁</span>
+                    </h1>
+                    <p class="hero-summary">
+                        任务并行，资料和 AI 产出越积越多。CoreX 帮你管住进度、找回知识，让 AI
+                        带着已有的上下文接手工作。少花时间翻找和重述，把时间留给判断与创造。
+                    </p>
+                    <div class="hero-actions">
+                        <a class="button button-primary" href="#download"
+                            ><svg class="icon"><use href="#icon-download" /></svg> 下载 CoreX</a
+                        >
+                        <a class="button button-text" href="#preview"
+                            >看看工作台 <svg class="icon"><use href="#icon-arrow" /></svg
+                        ></a>
                     </div>
-                    <div class="hero-summary">
-                        <p>
-                            找回上次打开的文件，继续推进任务。知识和记忆保存在本机，也可以通过 MCP
-                            交给你已经在用的 AI 工具。
-                        </p>
-                        <div class="hero-actions">
-                            <a class="button button-primary" href="#download"
-                                ><svg class="icon"><use href="#icon-download" /></svg> 下载 CoreX</a
-                            >
-                            <a class="button button-text" href="#preview"
-                                >预览界面 <svg class="icon"><use href="#icon-arrow" /></svg
-                            ></a>
-                        </div>
-                        <p class="platform-note">
-                            Windows <span>·</span> macOS <span>·</span> Linux
-                        </p>
-                    </div>
+                    <p class="platform-note">Windows <span>·</span> macOS <span>·</span> Linux</p>
                 </div>
 
-                <div id="preview" class="studio">
+                <div id="preview" class="studio shell">
                     <div class="studio-banner">
-                        <h2><span class="studio-cross" aria-hidden="true">✳</span> 产品实拍</h2>
-                        <span>DEMO / 示例数据</span>
+                        <h2>产品实拍</h2>
+                        <span>示例数据</span>
                     </div>
                     <div class="studio-grid">
                         <div class="studio-rail" hidden>
-                            <p class="rail-label">切换场景</p>
                             <div
                                 class="scene-tabs"
                                 role="tablist"
@@ -128,7 +134,7 @@
                                     aria-controls="scene-panel"
                                     data-scene="home"
                                 >
-                                    <span aria-hidden="true">01</span> 首页
+                                    首页
                                 </button>
                                 <button
                                     id="tab-tasks"
@@ -139,7 +145,7 @@
                                     tabindex="-1"
                                     data-scene="tasks"
                                 >
-                                    <span aria-hidden="true">02</span> 任务
+                                    任务
                                 </button>
                                 <button
                                     id="tab-knowledge"
@@ -150,7 +156,7 @@
                                     tabindex="-1"
                                     data-scene="knowledge"
                                 >
-                                    <span aria-hidden="true">03</span> 知识全景
+                                    知识全景
                                 </button>
                                 <button
                                     id="tab-files"
@@ -161,7 +167,7 @@
                                     tabindex="-1"
                                     data-scene="files"
                                 >
-                                    <span aria-hidden="true">04</span> 文件工作区
+                                    文件工作区
                                 </button>
                                 <button
                                     id="tab-transfer"
@@ -172,7 +178,7 @@
                                     tabindex="-1"
                                     data-scene="transfer"
                                 >
-                                    <span aria-hidden="true">05</span> 局域网传输
+                                    局域网传输
                                 </button>
                                 <button
                                     id="tab-plugins"
@@ -183,7 +189,7 @@
                                     tabindex="-1"
                                     data-scene="plugins"
                                 >
-                                    <span aria-hidden="true">06</span> 插件
+                                    插件
                                 </button>
                                 <button
                                     id="tab-settings"
@@ -194,7 +200,7 @@
                                     tabindex="-1"
                                     data-scene="settings"
                                 >
-                                    <span aria-hidden="true">07</span> 设置
+                                    设置
                                 </button>
                                 <button
                                     id="tab-about"
@@ -205,10 +211,9 @@
                                     tabindex="-1"
                                     data-scene="about"
                                 >
-                                    <span aria-hidden="true">08</span> 关于
+                                    关于
                                 </button>
                             </div>
-                            <p class="rail-footer">示例数据 · 桌面应用</p>
                         </div>
 
                         <figure class="scene" id="scene-panel">
@@ -243,60 +248,56 @@
 
             <section class="features shell" id="features" aria-labelledby="features-title">
                 <div class="section-heading">
-                    <p class="eyebrow"><span>01 /</span> 能做什么</p>
-                    <div>
-                        <h2 id="features-title">资料、任务和 AI<br />在同一工作台。</h2>
-                        <p>
-                            把查资料、做任务和留交接串在一起。不需要为了记住上次做到哪一步，再开一份文档。
-                        </p>
-                    </div>
+                    <h2 id="features-title">事情越多，<br />越需要理清上下文。</h2>
+                    <p>
+                        任务、文件、文档和经验各有位置。今天做过的事可以接着做，已经整理的资料也能供下一项任务使用。
+                    </p>
                 </div>
                 <div class="feature-grid">
-                    <article class="feature">
-                        <div class="feature-icon">
-                            <svg class="icon"><use href="#icon-knowledge" /></svg>
-                        </div>
-                        <h3>找资料，也找回经验</h3>
-                        <p>
-                            将 Word、Excel 转为
-                            Markdown，放进本地知识库。用语义和关键词混合检索查原文，借助 AI
-                            记忆跨会话找回经验与偏好。
-                        </p>
-                    </article>
-                    <article class="feature">
+                    <article class="feature feature-primary">
                         <div class="feature-icon">
                             <svg class="icon"><use href="#icon-task" /></svg>
                         </div>
-                        <h3>按流程推进任务</h3>
+                        <h3>多项任务并行，也能随时接着做</h3>
                         <p>
-                            可视化编排并发布流程。任务能推进或回退，有独立工作目录和执行轨迹；待办可设置优先级和截止时间。
+                            用流程标记进度、用待办排优先级。每项任务有自己的工作目录和执行轨迹，回来还能恢复文件标签与阅读位置。
+                        </p>
+                    </article>
+                    <article class="feature feature-primary">
+                        <div class="feature-icon">
+                            <svg class="icon"><use href="#icon-knowledge" /></svg>
+                        </div>
+                        <h3>资料越积越多，关键结论找得回</h3>
+                        <p>
+                            把文档、笔记和交接记录收进本地知识库，用语义与关键词检索原文。用 AI
+                            记忆跨会话找回已记录的结论、经验和偏好。
+                        </p>
+                    </article>
+                    <article class="feature feature-primary">
+                        <div class="feature-icon">
+                            <svg class="icon"><use href="#icon-connect" /></svg>
+                        </div>
+                        <h3>换个 AI 工具，工作有据可接</h3>
+                        <p>
+                            通过 MCP 给 Codex、Claude Code、opencode
+                            等工具提供同一份知识、记忆、任务和待办，少重复贴资料、交代背景。
                         </p>
                     </article>
                     <article class="feature">
                         <div class="feature-icon">
                             <svg class="icon"><use href="#icon-files" /></svg>
                         </div>
-                        <h3>在工作区写、看、改</h3>
+                        <h3>就地编辑和整理文件</h3>
                         <p>
-                            多标签和分栏编辑、Markdown 与 Mermaid 预览、内置 Git
-                            历史。收藏常用文件，或用全局搜索直接打开。
-                        </p>
-                    </article>
-                    <article class="feature">
-                        <div class="feature-icon">
-                            <svg class="icon"><use href="#icon-connect" /></svg>
-                        </div>
-                        <h3>让 AI 接上同一份上下文</h3>
-                        <p>
-                            通过 MCP 将知识、记忆、任务和待办提供给 Codex、Claude
-                            Code、opencode。不必每次切换工具都重新交代背景。
+                            在工作区分栏编辑文件，预览 Markdown 和 Mermaid，查看 Git
+                            历史。收藏常用文件，或通过全局搜索打开。
                         </p>
                     </article>
                     <article class="feature">
                         <div class="feature-icon">
                             <svg class="icon"><use href="#icon-transfer" /></svg>
                         </div>
-                        <h3>手机扫码，直接传</h3>
+                        <h3>在手机和电脑之间传资料</h3>
                         <p>
                             电脑和手机连同一
                             Wi‑Fi，就能双向传文件、文字和剪贴板内容。传输不经过外部服务器，关闭后链接失效。
@@ -316,23 +317,30 @@
 
             <section class="workflow" aria-labelledby="workflow-title">
                 <div class="shell workflow-inner">
-                    <p class="eyebrow"><span>02 /</span> 一次工作的路径</p>
-                    <h2 id="workflow-title">从找到资料，到交接任务。</h2>
+                    <p class="eyebrow">一次人和 AI 的协作</p>
+                    <h2 id="workflow-title">你定方向，AI 带着上下文做事。</h2>
                     <ol>
                         <li>
                             <span class="step-number" aria-hidden="true">01</span>
-                            <h3>查找</h3>
-                            <p>用知识库检索资料，用 AI 记忆回顾之前的结论。</p>
+                            <h3>人确定目标</h3>
+                            <p>选定要推进的任务，确认优先级、当前进度和下一步。</p>
                         </li>
                         <li>
                             <span class="step-number" aria-hidden="true">02</span>
-                            <h3>执行</h3>
-                            <p>打开任务关联目录，边编辑文件，边推进流程。</p>
+                            <h3>CoreX 接上知识与任务</h3>
+                            <p>
+                                用知识库找原文，用 AI
+                                记忆找回经验。也可以复制任务上下文，把结论、下一步和文件引用交给
+                                AI。
+                            </p>
                         </li>
                         <li>
                             <span class="step-number" aria-hidden="true">03</span>
-                            <h3>交接</h3>
-                            <p>把结论、下一步和关联文件整理成 Markdown 交接记录。</p>
+                            <h3>AI 协作，人核对结果</h3>
+                            <p>
+                                让 AI 用已有信息推进工作。核对结果后，保存 Markdown
+                                交接记录，供下一次继续。
+                            </p>
                         </li>
                     </ol>
                     <p class="workflow-note">
@@ -345,7 +353,6 @@
             <section id="download" class="download shell" aria-labelledby="download-title">
                 <div class="download-card">
                     <div class="download-copy">
-                        <p class="eyebrow"><span>03 /</span> 开始使用</p>
                         <h2 id="download-title">下载 CoreX</h2>
                         <p>选择适合你电脑的安装包。下方为 v1.0.2。</p>
                         <a
