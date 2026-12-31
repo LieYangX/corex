@@ -15,7 +15,7 @@ const detail = {
     context: { hidden: '未选中的内部变量' }
 } as TaskDetail
 
-describe('任务上下文和交接正文', () => {
+describe('任务上下文正文', () => {
     it('只取最近的非空备注作为可编辑初值', () => {
         expect(latestTaskRemark(detail)).toBe('已验收')
         expect(latestTaskRemark({ ...detail, events: [] })).toBe('')
@@ -29,6 +29,5 @@ describe('任务上下文和交接正文', () => {
         expect(context).toContain('## 文件引用\n- /工作区/方案.md')
         expect(context).not.toContain('未选中')
         expect(formatTaskBrief({ ...input, files: [] })).not.toContain('## 文件引用')
-        expect(formatTaskBrief(input, true)).toContain('## 待跟进事项\n回访')
     })
 })

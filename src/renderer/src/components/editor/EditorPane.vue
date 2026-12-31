@@ -86,6 +86,8 @@ let activeBlockIndex = -1
 /** 输入后回写的防抖定时器（按块合并高频输入） */
 const writeTimers = new Map<number, ReturnType<typeof setTimeout>>()
 const editedCells = new WeakMap<HTMLElement, HTMLTableCellElement>()
+const composingBlocks = new WeakSet<HTMLElement>()
+const committedBlockDoms = new WeakSet<HTMLElement>()
 
 /** 只回写被编辑的表格单元格，保留其他单元格和对齐标记。 */
 function editedBlockSource(file: OpenFile, index: number, host: HTMLElement): string {
@@ -147,6 +149,7 @@ function setBlockRef(file: OpenFile, index: number, el: unknown): void {
  */
 function onBlockInput(file: OpenFile, index: number, target?: Element): void {
     const host = blockRef(file, index)
+    if (!host || composingBlocks.has(host)) return
     const anchor = window.getSelection()?.anchorNode
     const element = target ?? (anchor instanceof Element ? anchor : anchor?.parentElement)
     const cell = element?.closest<HTMLTableCellElement>('td[data-md-row], th[data-md-row]')
@@ -167,16 +170,44 @@ function onBlockInput(file: OpenFile, index: number, target?: Element): void {
     writeTimers.set(
         index,
         setTimeout(() => {
-            writeTimers.delete(index)
-            const host = blockRef(file, index)
-            const block = file.renderedBlocks?.[index]
-            if (!host || !block) return
-            const next = editedBlockSource(file, index, host)
-            const original = ctx.blockSource(file, block.startLine, block.endLine)
-            if (!next || next === original) return
-            ctx.replaceBlock(file, block.startLine, block.endLine, next, index)
+            if (composingBlocks.has(host)) return
+            if (writeBlock(file, index, document.activeElement === host)) {
+                writeTimers.delete(index)
+            }
         }, BLOCK_WRITE_DEBOUNCE_MS)
     )
+}
+
+/** 输入法提交候选词后才允许把编辑 DOM 写回源码。 */
+function onBlockComposition(event: CompositionEvent, file: OpenFile, index: number): void {
+    const host = event.currentTarget as HTMLElement
+    if (event.type === 'compositionstart') {
+        composingBlocks.add(host)
+    } else {
+        composingBlocks.delete(host)
+        onBlockInput(file, index)
+    }
+}
+
+/** 聚焦时只回写不会拆分或合并块的修改，其余修改由失焦或保存提交。 */
+function writeBlock(file: OpenFile, index: number, preserveBlock = false): boolean {
+    const host = blockRef(file, index)
+    const block = file.renderedBlocks?.[index]
+    if (!host || !block) return true
+    const next = editedBlockSource(file, index, host)
+    if (!next || next === ctx.blockSource(file, block.startLine, block.endLine)) return true
+    const written = ctx.replaceBlock(
+        file,
+        block.startLine,
+        block.endLine,
+        next,
+        preserveBlock ? index : undefined
+    )
+    // 拆块后首块 HTML 可能和旧绑定相同，但它的编辑 DOM 仍包含已经拆出的新段。
+    if (written && !preserveBlock && file.renderedBlocks?.[index]?.html === block.html) {
+        committedBlockDoms.add(host)
+    }
+    return written
 }
 
 /** 在原选区保存图片并写回当前 Markdown 块。 */
@@ -243,8 +274,9 @@ const vBlockHtml: Directive<HTMLElement, string> = {
         el.innerHTML = binding.value
     },
     beforeUpdate(el, binding) {
-        if (binding.value === binding.oldValue) return
+        if (binding.value === binding.oldValue && !committedBlockDoms.has(el)) return
         if (el === document.activeElement || el.contains(document.activeElement)) return
+        committedBlockDoms.delete(el)
         const scroller = el.closest<HTMLElement>('.markdown-body')
         const top = scroller?.scrollTop ?? 0
         const left = scroller?.scrollLeft ?? 0
@@ -270,13 +302,7 @@ function onBlockEditorBlur(file: OpenFile, index: number): void {
     clearTimeout(timer)
     writeTimers.delete(index)
     const host = blockRef(file, index)
-    const block = file.renderedBlocks?.[index]
-    if (!host || !block) return
-    const next = editedBlockSource(file, index, host)
-    const original = ctx.blockSource(file, block.startLine, block.endLine)
-    if (next && next !== original) {
-        ctx.replaceBlock(file, block.startLine, block.endLine, next, index)
-    }
+    if (host && !composingBlocks.has(host)) writeBlock(file, index)
 }
 
 // ============================================================
@@ -496,6 +522,7 @@ function scrollToBlock(file: OpenFile, heading: OutlineItem): void {
  * 使用保存快捷键时，先写回当前块的修改。
  */
 function onBlockEditorKeydown(event: KeyboardEvent): void {
+    if (event.isComposing || composingBlocks.has(event.currentTarget as HTMLElement)) return
     if (shortcutAction(event, 'workspace') === 'save') {
         event.preventDefault()
         event.stopPropagation()
@@ -514,13 +541,8 @@ function flushActiveFile(file: OpenFile): void {
     writeTimers.forEach((timer, index) => {
         clearTimeout(timer)
         const host = blockRef(file, index)
-        const block = file.renderedBlocks?.[index]
-        if (!host || !block) return
-        const next = editedBlockSource(file, index, host)
-        const original = ctx.blockSource(file, block.startLine, block.endLine)
-        if (next && next !== original) {
-            ctx.replaceBlock(file, block.startLine, block.endLine, next, index)
-        }
+        if (!host || composingBlocks.has(host)) return
+        if (!writeBlock(file, index, document.activeElement === host)) host.blur()
     })
     writeTimers.clear()
 }
@@ -1204,6 +1226,8 @@ async function onDrop(event: DragEvent): Promise<void> {
                                 contenteditable="true"
                                 spellcheck="false"
                                 @input="onBlockInput(file, index)"
+                                @compositionstart="onBlockComposition($event, file, index)"
+                                @compositionend="onBlockComposition($event, file, index)"
                                 @paste="onBlockPaste($event, file, index)"
                                 @keydown="onBlockEditorKeydown"
                                 @mouseup="onBlockEditorSelect(index)"

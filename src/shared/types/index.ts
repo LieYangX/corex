@@ -2143,6 +2143,8 @@ export interface KbAPI {
     }) => Promise<void>
     /** 相似文件推荐：给定文件，找出语义最相近的其他文件 */
     similar: (path: string, top?: number) => Promise<KbSimilarResult[]>
+    /** 清理原文件已不存在的索引，返回清理的文件路径数 */
+    cleanOrphans: () => Promise<number>
     /** 清空向量索引（传 paths 只清指定文件，不传清全部），返回清除的文件数 */
     clear: (paths?: string[]) => Promise<number>
     /** 查询知识库统计概览 */

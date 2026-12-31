@@ -59,8 +59,24 @@ async function main() {
         const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }
         let resolveSearch
         let requested
+        let cleanCalls = 0
+        let overviewCalls = 0
         await page.route('http://127.0.0.1:43110/**', async (route) => {
             const url = new URL(route.request().url())
+            if (url.pathname === '/api/kb/clean-orphans') {
+                assert.equal(route.request().method(), 'POST')
+                cleanCalls += 1
+                await route.fulfill({ headers, json: cleanCalls === 1 ? 1 : 0 })
+                return
+            }
+            if (url.pathname === '/api/kb/overview') {
+                overviewCalls += 1
+                await route.fulfill({
+                    headers,
+                    json: { stats, items: [], total: 0, actionable_paths: [] }
+                })
+                return
+            }
             if (url.pathname === '/api/kb/search') {
                 requested = url.searchParams.get('query')
                 await new Promise((complete) => (resolveSearch = complete))
@@ -85,6 +101,29 @@ async function main() {
         })
 
         const base = `http://127.0.0.1:${server.httpServer.address().port}`
+        responses['/api/settings'].kbAutoMaintain = true
+        await page.goto(`${base}/#/kb`)
+        await page.getByText('已开启自动维护', { exact: true }).waitFor()
+        const clean = page.getByRole('button', { name: '清理失效索引', exact: true })
+        const confirm = page.getByRole('dialog', { name: '清理失效索引' })
+        await clean.click()
+        await confirm.getByRole('button', { name: '取消', exact: true }).click()
+        await confirm.waitFor({ state: 'hidden' })
+        assert.equal(cleanCalls, 0)
+        const overviewBefore = overviewCalls
+        await clean.click()
+        await confirm.getByRole('button', { name: '确认清理', exact: true }).click()
+        await page.getByText('已清理 1 个失效文件索引', { exact: true }).waitFor()
+        await clean.click()
+        assert.ok(overviewCalls > overviewBefore)
+        await confirm.getByRole('button', { name: '确认清理', exact: true }).click()
+        await page.getByText('没有需要清理的失效索引', { exact: true }).waitFor()
+        await clean.and(page.locator(':enabled')).waitFor()
+        assert.equal(cleanCalls, 2)
+        assert.deepEqual(errors, [])
+        console.log('知识库：自动维护开启时的失效索引清理、取消和刷新验证通过')
+        delete responses['/api/settings'].kbAutoMaintain
+
         await page.goto(`${base}/#/knowledge-memory`)
         await page.getByText('更新于', { exact: false }).waitFor()
         const dashboard = page.locator('.knowledge-dashboard')

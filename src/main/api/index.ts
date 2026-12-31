@@ -154,6 +154,7 @@ import {
     updateTodo
 } from '../services/todo.service'
 import {
+    cleanOrphanedKb,
     clearKb,
     getKbOverview,
     getKbStats,
@@ -1997,6 +1998,13 @@ defineApi({
         }
         return similarFiles(path, parseOptionalId(request.params.top))
     }
+})
+
+defineApi({
+    channel: IPC_CHANNELS.kb.cleanOrphans,
+    httpMethod: 'POST',
+    httpPath: '/api/kb/clean-orphans',
+    handler: () => cleanOrphanedKb()
 })
 
 defineApi({

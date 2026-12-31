@@ -11,13 +11,9 @@
  *   但「转换一致性修复」（源删联动删产物等）始终随文件变化执行，不依赖开关
  */
 
-import { eq } from 'drizzle-orm'
-import { existsSync } from 'node:fs'
-import { basename, resolve } from 'node:path'
-import { db } from '../database/drizzle'
-import { kbFiles, kbVectors } from '../database/drizzle/schema'
-import { getFileRoot, getSettings } from './settings.service'
-import { scanKb, vectorizeFiles } from './kb.service'
+import { basename } from 'node:path'
+import { getSettings } from './settings.service'
+import { cleanOrphanedKb, scanKb, vectorizeFiles } from './kb.service'
 import {
     convertDocs,
     rebuildStaleConversions,
@@ -192,8 +188,8 @@ export async function runKbMaintenance(): Promise<void> {
             await runVectorizePhase(files, result)
         }
 
-        // 3. 清理已删除文件残留的索引与转换关联（快速静默，不进进度条）
-        purgeOrphans()
+        // 3. 清理已删除文件残留的索引（转换关联由文档扫描阶段协调）
+        await cleanOrphanedKb()
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error)
         result.failed = Math.max(result.failed, 1)
@@ -261,37 +257,5 @@ async function runVectorizePhase(files: KbFile[], result: KbMaintainResult): Pro
             result.failed += 1
             result.error = result.error ?? item.error
         }
-    }
-}
-
-/**
- * 清理已删除文件残留的向量索引
- *
- * 文件从磁盘消失后，其向量与文件状态记录失去意义，一并清除，
- * 避免索引无限膨胀与统计虚高。
- * 转换关联的孤儿清理（含产物 md 联动删除）由 doc-convert 的
- * reconcileDocLinks 负责（scanDocs 每轮维护都会触发）。
- */
-function purgeOrphans(): void {
-    const root = resolve(getFileRoot())
-    // 路径已不在文件根目录内或磁盘上不存在时视为孤儿
-    const isOrphan = (path: string): boolean => {
-        const abs = resolve(path)
-        return !abs.startsWith(root) || !existsSync(abs)
-    }
-
-    const vectorPaths = db
-        .select({ file_path: kbVectors.file_path })
-        .from(kbVectors)
-        .all()
-        .map((row) => row.file_path)
-        .filter((path, index, arr) => arr.indexOf(path) === index && isOrphan(path))
-    for (const path of vectorPaths) {
-        db.delete(kbVectors).where(eq(kbVectors.file_path, path)).run()
-        db.delete(kbFiles).where(eq(kbFiles.file_path, path)).run()
-    }
-
-    if (vectorPaths.length > 0) {
-        logger.info(`知识库清理孤儿记录：向量索引 ${vectorPaths.length} 个文件`)
     }
 }

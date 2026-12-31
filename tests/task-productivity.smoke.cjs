@@ -94,7 +94,6 @@ async function main() {
         const indexed = []
         const fileSearches = []
         let draftCount = 0
-        let failIndex = true
         await page.route('http://127.0.0.1:43110/**', async (route) => {
             const url = new URL(route.request().url())
             let data = []
@@ -165,7 +164,7 @@ async function main() {
                     const input = route.request().postDataJSON()
                     const paths = Array.isArray(input) ? input : input.paths
                     indexed.push(...paths)
-                    data = { items: paths.map((path) => ({ path, ok: !failIndex })) }
+                    data = { items: paths.map((path) => ({ path, ok: true })) }
                     break
                 }
                 case '/api/mem/add':
@@ -269,40 +268,17 @@ async function main() {
         await page.getByRole('button', { name: '推进到「结束」' }).click()
         const move = page.getByRole('dialog', { name: '推进到下一个节点' })
         await move.getByRole('button', { name: '确定', exact: true }).click()
-        const handoff = page.getByRole('dialog', { name: '任务交接' })
-        await handoff.getByLabel('已有结论').fill('验收通过')
-        await handoff.getByLabel('待跟进事项').fill('下周回访')
-        await handoff.getByRole('checkbox', { name: '方案.md' }).check()
-        const knowledge = handoff.getByRole('checkbox', { name: '将交接记录加入知识库' })
-        const remember = handoff.getByRole('checkbox', { name: /^将结论存为任务记忆/ })
-        assert.equal(await knowledge.isChecked(), false)
-        assert.equal(await remember.isChecked(), false)
-        await knowledge.check()
-        await remember.check()
-        await handoff.getByRole('button', { name: '保存交接', exact: true }).click()
-        await handoff.getByText('已存为记忆', { exact: false }).waitFor()
-        assert.equal(saved.length, 1)
-        assert.ok(saved[0].content.includes('## 待跟进事项\n下周回访'))
-        assert.ok(saved[0].content.includes(note.path))
-        assert.deepEqual(memWrites, [
-            {
-                type: 'knowledge',
-                content: '验收通过',
-                source: 'task',
-                sourceId: '1',
-                linkPath: saved[0].path
-            }
-        ])
-        failIndex = false
-        await handoff.getByRole('button', { name: '保存所选归档' }).click()
-        await handoff.getByText('已加入知识库', { exact: false }).waitFor()
-        assert.equal(saved.length, 1)
-        assert.equal(memWrites.length, 1)
-        assert.deepEqual(indexed, [saved[0].path, saved[0].path])
-        await handoff.getByRole('button', { name: '打开交接记录' }).click()
-        await activeTab.getByText(saved[0].name).waitFor()
+        await move.waitFor({ state: 'hidden' })
+        await page.locator('.badge').getByText('已完成', { exact: true }).waitFor()
+        assert.equal(await page.getByRole('dialog', { name: '任务交接' }).count(), 0)
+        assert.equal(await page.getByRole('button', { name: '任务交接', exact: true }).count(), 0)
+        await page.getByRole('button', { name: '复制任务上下文', exact: true }).click()
+        await context.waitFor()
+        assert.deepEqual(saved, [])
+        assert.deepEqual(memWrites, [])
+        assert.deepEqual(indexed, [])
         assert.deepEqual(errors, [])
-        console.log('任务恢复、命令面板、上下文复制和交接归档验证通过')
+        console.log('任务恢复、命令面板、上下文复制和完成任务不弹交接验证通过')
     } finally {
         await browser?.close()
         await server.close()

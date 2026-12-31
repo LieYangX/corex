@@ -603,11 +603,12 @@ async function main() {
         await searchInput.fill('方案')
         await searchDialog.getByRole('button', { name: /^方案\.md/ }).click()
         await searchInput.waitFor({ state: 'hidden' })
+        await page.locator('.tree-item[data-path="/fake/需求/方案.md"].is-selected').waitFor()
         assert.equal(await leaveWorkspace.isVisible(), true)
 
         await page.keyboard.press('Control+k')
         await searchInput.fill('任务外')
-        await searchDialog.getByRole('button', { name: /^文件名匹配/ }).click()
+        await searchDialog.getByRole('tab', { name: /^文件名匹配/ }).click()
         await searchDialog.getByTitle(outsideEntry.path, { exact: true }).click()
         await searchDialog
             .getByRole('status')
@@ -652,7 +653,7 @@ async function main() {
         await quickAction.waitFor()
         assert.equal(await quickAction.evaluate((el) => getComputedStyle(el).whiteSpace), 'nowrap')
         await searchInput.fill('方案')
-        const fileNameTab = searchDialog.getByRole('button', { name: /^文件名匹配/ })
+        const fileNameTab = searchDialog.getByRole('tab', { name: /^文件名匹配/ })
         await fileNameTab.waitFor()
         assert.equal(await fileNameTab.evaluate((el) => getComputedStyle(el).whiteSpace), 'nowrap')
         await page.keyboard.press('Escape')
@@ -792,6 +793,56 @@ async function main() {
         await page.getByRole('button', { name: '编辑', exact: true }).click()
         const pastedMarkdown = await editor.innerText()
         assert.ok(pastedMarkdown.split('C:/fake/images/pasted.png').length >= 3, pastedMarkdown)
+        await editor.click()
+        await page.keyboard.press('Control+a')
+        await page.keyboard.insertText('原段\n\n保留段')
+        await page.getByRole('button', { name: '预览', exact: true }).click()
+        const editableParagraph = page.locator('.markdown-body:visible .md-block-input').first()
+        await editableParagraph.click()
+        await page.keyboard.press('End')
+        const cdp = await page.context().newCDPSession(page)
+        await cdp.send('Input.imeSetComposition', {
+            text: 'ce',
+            selectionStart: 2,
+            selectionEnd: 2
+        })
+        await page.waitForTimeout(500)
+        await cdp.send('Input.imeSetComposition', {
+            text: 'ceshi',
+            selectionStart: 5,
+            selectionEnd: 5
+        })
+        await page.waitForTimeout(500)
+        await cdp.send('Input.insertText', { text: '测试' })
+        await cdp.detach()
+        await page.waitForTimeout(500)
+        await page.keyboard.press('Enter')
+        await page.keyboard.insertText('新增段')
+        await page.waitForTimeout(500)
+        await page.keyboard.insertText('后缀')
+        await page.waitForTimeout(500)
+        const visibleBlocks = page.locator('.markdown-body:visible .md-block-input')
+        assert.equal(await visibleBlocks.count(), 2)
+        const savedPreview = page.waitForResponse(
+            (response) => response.url().endsWith('/api/file/write') && response.ok()
+        )
+        await page.keyboard.press('Control+s')
+        await savedPreview
+        await visibleBlocks.nth(2).waitFor()
+        assert.deepEqual(await visibleBlocks.allTextContents(), [
+            '原段测试',
+            '新增段后缀',
+            '保留段'
+        ])
+        assert.equal(diskContent, '原段测试\n\n新增段后缀\n\n保留段')
+        await page.getByRole('button', { name: '编辑', exact: true }).click()
+        assert.deepEqual(await editor.locator('.cm-line').allTextContents(), [
+            '原段测试',
+            '',
+            '新增段后缀',
+            '',
+            '保留段'
+        ])
         await editor.click()
         await page.keyboard.press('Control+a')
         await page.keyboard.insertText(
@@ -1106,10 +1157,10 @@ async function main() {
         const beforeKbSearch = kbSearchCalls
         await page.keyboard.press('Control+k')
         await page.getByPlaceholder(/搜索任务、文件/).fill('方案')
-        await page.getByRole('button', { name: /^文件名匹配/ }).click()
+        await page.getByRole('tab', { name: /^文件名匹配/ }).click()
         await page.locator('.entry-item').first().waitFor()
         assert.equal(kbSearchCalls, beforeKbSearch)
-        await page.getByRole('button', { name: /^工作内容/ }).click()
+        await page.getByRole('tab', { name: /^工作内容/ }).click()
         await page.locator('.workspace-result').filter({ hasText: '方案.md' }).waitFor()
         const pendingResponse = page.waitForResponse((response) =>
             response.url().includes('/api/kb/search')

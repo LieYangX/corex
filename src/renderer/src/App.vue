@@ -173,7 +173,7 @@
                     <Transition name="view" mode="out-in">
                         <!--
                             key 用 route.path 而非 fullPath：query 变化不重建实例。
-                            否则 /files?file=x 跳转时，FileView 的 handleRouteFile 内 router.replace('/files')
+                            否则 /files?file=x 跳转时，FileView 的 handleRouteTarget 内 router.replace('/files')
                             清 query 会触发 key 变化 → 实例被换掉，文件打开逻辑落在被隐藏的旧实例上
                             （表现为「第一次点搜索结果打不开，第二次才行」）。
                             子页面参数（/tasks/:id、/flows/:id/edit）在 path 内，实例区分不受影响。

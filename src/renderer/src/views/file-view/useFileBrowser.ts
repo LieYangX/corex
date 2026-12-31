@@ -53,7 +53,7 @@ export interface FileBrowserApi {
     collapseNodes: (node: TreeNode) => void
     collapseAll: () => void
     ensureNodeLoaded: (path: string) => Promise<void>
-    revealInTree: (path: string) => Promise<boolean>
+    revealInTree: (path: string) => Promise<TreeNode | null>
     ownerOf: (path: string) => TaskWorkdirInfo | null
     /** 统计目录下（不含自身）的任务数量与标题（任务目录的祖先目录聚合标记用） */
     taskCountUnder: (path: string) => { count: number; titles: string[] } | null
@@ -510,21 +510,21 @@ export function useFileBrowser(): FileBrowserApi {
      * 定位前收拢全部节点，只展开目标路径上的目录，聚焦到目标目录本身。
      *
      * @param path 根目录内的绝对路径
-     * @returns 是否定位成功
+     * @returns 定位到的目录节点，目标不存在或不在当前树内时返回 null
      */
-    async function revealInTree(path: string): Promise<boolean> {
+    async function revealInTree(path: string): Promise<TreeNode | null> {
         let tries = 0
         while (!treeRoot.value && tries < 20) {
             await nextTick()
             tries++
         }
         const root = treeRoot.value
-        if (!root) return false
+        if (!root) return null
         const normalized = path.replace(/[\\/]+$/, '')
         const sep = root.entry.path.includes('\\') ? '\\' : '/'
         // 范围外的文件仍可打开，目录定位只作用于当前树根内的路径。
         if (normalized !== root.entry.path && !normalized.startsWith(root.entry.path + sep)) {
-            return false
+            return null
         }
         // 收拢其余全部节点，聚焦定位路径（根节点保持展开）；
         // 路径逐级懒加载是多轮写回（每级一次渲染），挂起列表动画让定位一次到位
@@ -533,13 +533,13 @@ export function useFileBrowser(): FileBrowserApi {
             root.expanded = true
             if (normalized === root.entry.path) {
                 selectedDir.value = ''
-                return true
+                return root
             }
             const rel = normalized.slice(root.entry.path.length).replace(/^[\\/]+/, '')
             const node = await expandPath(root, rel.split(/[\\/]/))
-            if (root !== treeRoot.value) return false
+            if (root !== treeRoot.value) return null
             selectedDir.value = node.entry.path
-            return true
+            return normalized === node.entry.path ? node : null
         })
     }
 

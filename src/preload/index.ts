@@ -574,6 +574,8 @@ const electronAPI: ElectronAPI = {
                 params: { path, ...(top ? { top: String(top) } : {}) },
                 body: undefined
             }),
+        cleanOrphans: () =>
+            ipcRenderer.invoke(IPC_CHANNELS.kb.cleanOrphans, { params: {}, body: {} }),
         clear: (paths?: string[]) =>
             ipcRenderer.invoke(IPC_CHANNELS.kb.clear, {
                 params: {},

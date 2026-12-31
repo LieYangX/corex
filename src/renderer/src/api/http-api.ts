@@ -643,6 +643,8 @@ export class HttpApi implements ElectronAPI {
             if (top) params.set('top', String(top))
             return this.request(`/api/kb/similar?${params.toString()}`)
         },
+        cleanOrphans: (): Promise<number> =>
+            this.request('/api/kb/clean-orphans', { method: 'POST', body: '{}' }),
         clear: (paths?: string[]): Promise<number> =>
             this.request<number>('/api/kb/clear', {
                 method: 'POST',

@@ -32,15 +32,8 @@
             <button v-if="task" class="btn tiny ghost" @click="openTaskMemories">
                 查看任务记忆
             </button>
-            <button v-if="task" class="btn tiny ghost" @click="briefMode = 'context'">
+            <button v-if="task" class="btn tiny ghost" @click="showTaskBrief = true">
                 复制任务上下文
-            </button>
-            <button
-                v-if="task?.status === 'completed'"
-                class="btn tiny primary"
-                @click="briefMode = 'handoff'"
-            >
-                任务交接
             </button>
             <button
                 v-if="task?.workdir"
@@ -419,12 +412,11 @@
             </template>
         </Modal>
         <TaskBriefModal
-            v-if="briefMode && detail && detail.task.id === taskId"
-            :key="`${taskId}:${briefMode}`"
+            v-if="showTaskBrief && detail && detail.task.id === taskId"
+            :key="taskId"
             :detail="detail"
-            :handoff="briefMode === 'handoff'"
-            :initial-next="briefMode === 'context' && nextNode ? nodeLabel(nextNode) : ''"
-            @close="briefMode = null"
+            :initial-next="nextNode ? nodeLabel(nextNode) : ''"
+            @close="showTaskBrief = false"
         />
     </div>
 </template>
@@ -479,7 +471,7 @@ const emit = defineEmits<{ back: []; open: [taskId: number] }>()
 
 /** 任务详情数据 */
 const detail = ref<TaskDetail | null>(null)
-const briefMode = ref<'context' | 'handoff' | null>(null)
+const showTaskBrief = ref(false)
 /** 当前移动弹窗动作（advance=推进，retreat=回退），null 表示关闭 */
 const moveModalAction = ref<'advance' | 'retreat' | null>(null)
 /** 移动弹窗中的备注 */
@@ -774,9 +766,6 @@ async function confirmMove(): Promise<void> {
             'success'
         )
         moveModalAction.value = null
-        if (result.task.status === 'completed' && route.path === `/tasks/${result.task.id}`) {
-            briefMode.value = 'handoff'
-        }
     }
 }
 
@@ -891,7 +880,7 @@ function onDocumentKeydown(event: KeyboardEvent): void {
     // 弹窗打开时由 Modal 的确认键监听接管（含文本输入的弹窗为 Ctrl / Cmd + Enter）
     if (moveModalAction.value) return
     if (cancelConfirmOpen.value) return
-    if (briefMode.value || event.defaultPrevented || fileSearchOpen.value) return
+    if (showTaskBrief.value || event.defaultPrevented || fileSearchOpen.value) return
     if (event.key !== 'Enter' || event.isComposing) return
     // 焦点在表单控件内时不拦截，保留原生行为（表单提交 / 文本域换行）
     const target = event.target as HTMLElement | null
@@ -908,7 +897,7 @@ onActivated(() => {
 })
 
 onDeactivated(() => {
-    briefMode.value = null
+    showTaskBrief.value = false
     document.removeEventListener('keydown', onDocumentKeydown)
 })
 
@@ -920,7 +909,7 @@ onUnmounted(() => {
 watch(
     () => props.taskId,
     () => {
-        briefMode.value = null
+        showTaskBrief.value = false
         detail.value = null
         void load()
     }

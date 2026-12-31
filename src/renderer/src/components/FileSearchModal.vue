@@ -348,7 +348,6 @@ import type {
     PluginSummary,
     Task
 } from '@shared/types'
-import { MAX_EDITABLE_FILE_SIZE } from '@shared/constants'
 import { callApi } from '../utils/api-call'
 import { desktopApi } from '../api'
 import { fileSearchOpen, closeFileSearch, searchableWorkspaceTabs } from './search-modal'
@@ -374,7 +373,7 @@ const router = useRouter()
 
 type SearchFileTarget = {
     path: string
-    query: 'dir' | 'file' | 'external'
+    query: 'dir' | 'file'
     trackKbClick?: boolean
 }
 const pendingFileOpen = ref<SearchFileTarget | null>(null)
@@ -810,12 +809,7 @@ function scheduleSearch(): void {
  * @param entry 搜索结果条目
  */
 function openResult(entry: FileEntry): void {
-    const query = entry.is_dir
-        ? 'dir'
-        : entry.is_text && entry.size <= MAX_EDITABLE_FILE_SIZE
-          ? 'file'
-          : 'external'
-    openSearchFile({ path: entry.path, query })
+    openSearchFile({ path: entry.path, query: entry.is_dir ? 'dir' : 'file' })
 }
 
 function openSearchFile(target: SearchFileTarget): void {

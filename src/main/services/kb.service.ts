@@ -18,7 +18,7 @@
 
 import { eq, inArray, sql } from 'drizzle-orm'
 import { open, readdir, readFile, stat } from 'node:fs/promises'
-import { basename, join, resolve } from 'node:path'
+import { basename, isAbsolute, join, resolve } from 'node:path'
 import { db, getNativeDatabase } from '../database/drizzle'
 import { kbChunks, kbDocLinks, kbFiles, kbSections, kbVectors } from '../database/drizzle/schema'
 import { KB_LIST_PAGE_SIZE } from '@shared/constants'
@@ -656,6 +656,67 @@ function buildContextInput(chunks: Array<{ text: string }>, index: number): stri
 }
 
 /**
+ * 清理原文件已不存在的索引，返回清理的文件路径数。
+ */
+export function cleanOrphanedKb(): Promise<number> {
+    return withVectorizeLock(async () => {
+        if (!(await stat(getFileRoot())).isDirectory()) {
+            throw new Error('工作空间目录不可用，已停止清理索引')
+        }
+
+        const native = getNativeDatabase()
+        const rows = native
+            .prepare(
+                `SELECT file_path FROM kb_files
+                 UNION SELECT file_path FROM kb_vectors
+                 UNION SELECT file_path FROM kb_chunks
+                 UNION SELECT file_path FROM kb_sections
+                 UNION SELECT file_path FROM kb_fts`
+            )
+            .all() as { file_path: string }[]
+        const paths: string[] = []
+        for (const { file_path: path } of rows) {
+            if (!isAbsolute(path)) continue
+            try {
+                if (!(await stat(path)).isFile()) paths.push(path)
+            } catch (error) {
+                const code = (error as NodeJS.ErrnoException).code
+                if (code === 'ENOENT' || code === 'ENOTDIR') paths.push(path)
+            }
+        }
+
+        if (paths.length > 0) {
+            deleteKbPaths(paths)
+            clearSearchCache(native)
+            invalidateKbScanCache()
+            logger.info(`知识库已清理 ${paths.length} 个失效文件索引`)
+        }
+        return paths.length
+    })
+}
+
+/**
+ * 按库内原始路径批量删除各类索引，返回删除的文件状态记录数。
+ */
+function deleteKbPaths(paths: string[]): number {
+    const native = getNativeDatabase()
+    const batchSize = 100
+    return db.transaction(() => {
+        let cleared = 0
+        for (let index = 0; index < paths.length; index += batchSize) {
+            const batch = paths.slice(index, index + batchSize)
+            db.delete(kbVectors).where(inArray(kbVectors.file_path, batch)).run()
+            db.delete(kbChunks).where(inArray(kbChunks.file_path, batch)).run()
+            db.delete(kbSections).where(inArray(kbSections.file_path, batch)).run()
+            const placeholders = batch.map(() => '?').join(', ')
+            native.prepare(`DELETE FROM kb_fts WHERE file_path IN (${placeholders})`).run(...batch)
+            cleared += db.delete(kbFiles).where(inArray(kbFiles.file_path, batch)).run().changes
+        }
+        return cleared
+    })
+}
+
+/**
  * 清空向量索引
  *
  * 传 paths 只清除指定文件的向量与记录；不传清除全部。
@@ -669,22 +730,10 @@ export async function clearKb(
     onProgress?: (done: number, total: number, current: string) => void
 ): Promise<number> {
     const native = getNativeDatabase()
-    const deleteFts = native.prepare('DELETE FROM kb_fts WHERE file_path = ?')
 
     // 指定文件：文件数量有限，单事务一次性删除
     if (paths && paths.length > 0) {
-        const normalized = paths.map((p) => resolve(p))
-        let cleared = 0
-        db.transaction(() => {
-            db.delete(kbVectors).where(inArray(kbVectors.file_path, normalized)).run()
-            db.delete(kbChunks).where(inArray(kbChunks.file_path, normalized)).run()
-            db.delete(kbSections).where(inArray(kbSections.file_path, normalized)).run()
-            for (const path of normalized) {
-                deleteFts.run(path)
-            }
-            const del = db.delete(kbFiles).where(inArray(kbFiles.file_path, normalized)).run()
-            cleared = del.changes
-        })
+        const cleared = deleteKbPaths(paths.map((path) => resolve(path)))
         clearSearchCache(native)
         invalidateKbScanCache()
         return cleared

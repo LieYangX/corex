@@ -28,7 +28,13 @@ import {
 } from '../src/main/database/drizzle'
 import { runMigrations } from '../src/main/database/drizzle/migrations'
 import { runKbMaintenance, subscribeKbMaintenance } from '../src/main/services/kb-maintain.service'
-import { getKbStats, scanKb } from '../src/main/services/kb.service'
+import {
+    cleanOrphanedKb,
+    getKbStats,
+    scanKb,
+    searchKb,
+    vectorizeFiles
+} from '../src/main/services/kb.service'
 import { listDocLinks } from '../src/main/services/doc-convert.service'
 import type { KbMaintainEvent } from '../src/shared/types'
 
@@ -264,6 +270,7 @@ describe('知识库自动维护：清理孤儿记录', () => {
         const stats = await getKbStats()
         expect(stats.vector_total).toBe(0)
         expect(stats.file_total).toBe(0)
+        expect(getNativeDatabase().prepare('SELECT * FROM kb_fts').all()).toHaveLength(0)
     })
 
     it('删除源文档后自动清理转换关联，并联动删除产物 md', async () => {
@@ -315,6 +322,66 @@ describe('知识库自动维护：清理孤儿记录', () => {
         const links = await listDocLinks()
         expect(links[0].source_path).toBe(newXlsx)
         expect(links[0].md_path).toBe(newMd)
+    })
+})
+
+describe('知识库手动清理失效索引', () => {
+    it('清除缺失路径的各类索引及缓存，保留其他目录中同名的原文和索引', async () => {
+        const removed = writeFile('removed/审批.md', '# 审批\n\n合同审批流程。')
+        const retained = writeFile('retained/审批.md', '# 审批\n\n合同审批指南。')
+        const residual = join(hoisted.root, '只剩全文索引.md')
+        const native = getNativeDatabase()
+        await vectorizeFiles([removed, retained])
+        native
+            .prepare('INSERT INTO kb_fts (file_path, chunk_index, chunk_text) VALUES (?, 0, ?)')
+            .run(residual, '已删除文件残留的合同审批全文索引')
+        native
+            .prepare('INSERT INTO kb_files (file_path, file_name, status) VALUES (?, ?, ?)')
+            .run(join(hoisted.root, '只剩状态.md'), '只剩状态.md', 'skipped')
+
+        const tables = ['kb_files', 'kb_vectors', 'kb_chunks', 'kb_sections', 'kb_fts']
+        const count = (table: string, path: string): number =>
+            (
+                native
+                    .prepare(`SELECT COUNT(*) AS total FROM ${table} WHERE file_path = ?`)
+                    .get(path) as { total: number }
+            ).total
+        const retainedCounts = tables.map((table) => count(table, retained))
+        expect(tables.every((table) => count(table, removed) > 0)).toBe(true)
+        expect(retainedCounts.every((total) => total > 0)).toBe(true)
+        const search = (): ReturnType<typeof searchKb> =>
+            searchKb('合同审批', 10, 'hybrid', 'file', { rewrite: false, rerank: false })
+        expect((await search()).hits.map((hit) => hit.file_path)).toContain(removed)
+        expect((await search()).cache?.hit).toBe(true)
+        expect(native.prepare('SELECT cache_key FROM kb_semantic_cache').all()).not.toHaveLength(0)
+
+        rmSync(removed)
+        expect(await cleanOrphanedKb()).toBe(3)
+
+        for (const [index, table] of tables.entries()) {
+            expect(count(table, removed)).toBe(0)
+            expect(count(table, retained)).toBe(retainedCounts[index])
+        }
+        expect(count('kb_fts', residual)).toBe(0)
+        expect(count('kb_files', join(hoisted.root, '只剩状态.md'))).toBe(0)
+        expect(native.prepare('SELECT cache_key FROM kb_search_cache').all()).toHaveLength(0)
+        expect(native.prepare('SELECT cache_key FROM kb_semantic_cache').all()).toHaveLength(0)
+        expect((await search()).hits.map((hit) => hit.file_path)).toEqual([retained])
+        expect(readFileSync(retained, 'utf-8')).toContain('合同审批指南')
+        expect(await cleanOrphanedKb()).toBe(0)
+    })
+
+    it('工作空间无法访问时停止清理并保留索引', async () => {
+        const path = writeFile('保留.md', '# 文档\n\n索引需要保留。')
+        await vectorizeFiles([path])
+        const native = getNativeDatabase()
+        const getIndexed = (): unknown[] => native.prepare('SELECT * FROM kb_files').all()
+        const indexed = getIndexed()
+        expect(indexed).toHaveLength(1)
+        rmSync(hoisted.root, { recursive: true })
+
+        await expect(cleanOrphanedKb()).rejects.toMatchObject({ code: 'ENOENT' })
+        expect(getIndexed()).toEqual(indexed)
     })
 })
 

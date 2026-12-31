@@ -170,6 +170,7 @@ export const IPC_CHANNELS = {
         click: 'kb:click',
         feedback: 'kb:feedback',
         similar: 'kb:similar',
+        cleanOrphans: 'kb:clean-orphans',
         clear: 'kb:clear',
         stats: 'kb:stats',
         convertScan: 'kb:convert-scan',

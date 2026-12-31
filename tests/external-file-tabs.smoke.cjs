@@ -77,6 +77,12 @@ async function main() {
             size: 256,
             mtime: ''
         }
+        const sqlEntry = {
+            ...taskEntry,
+            name: 'source.sql',
+            path: '/fake/task/source.sql',
+            is_text: true
+        }
         entries.push({
             name: 'task',
             path: '/fake/task',
@@ -111,10 +117,27 @@ async function main() {
                 const directory = url.searchParams.get('dir')
                 if (directory === '/fake' && directoryGate) await directoryGate
                 data =
-                    directory === '/fake' ? entries : directory === '/fake/task' ? [taskEntry] : []
+                    directory === '/fake'
+                        ? entries
+                        : directory === '/fake/task'
+                          ? [taskEntry, sqlEntry]
+                          : []
             } else if (url.pathname === '/api/file/search') {
                 const keyword = url.searchParams.get('keyword') || ''
                 data = entries.filter((entry) => entry.name.includes(keyword))
+            } else if (url.pathname === '/api/kb/search') {
+                const query = url.searchParams.get('query')
+                const hit =
+                    query === '脚本正文'
+                        ? sqlEntry
+                        : query === '附件原文'
+                          ? entries.find((entry) => entry.name === 'report.xlsx')
+                          : undefined
+                data = {
+                    hits: hit
+                        ? [{ file_name: hit.name, file_path: hit.path, preview: query, score: 1 }]
+                        : []
+                }
             } else if (url.pathname === '/api/file/read') {
                 const path = url.searchParams.get('path')
                 reads.push(path)
@@ -269,8 +292,10 @@ async function main() {
         await page.getByRole('button', { name: '搜索全部' }).click()
         const search = page.getByRole('dialog', { name: '搜索工作内容' })
         await search.getByPlaceholder('搜索任务、文件、记忆、插件或流程模板').fill('archive.zip')
-        await search.locator('.workspace-result').getByText('archive.zip', { exact: true }).click()
+        await search.getByRole('tab', { name: /^文件名匹配/ }).click()
+        await search.getByTitle('/fake/archive.zip', { exact: true }).click()
         await page.locator('.binary-note:visible').getByText('archive.zip').waitFor()
+        await tree.locator('[data-path="/fake/archive.zip"].is-selected').waitFor()
         assert.equal(await tabs.count(), 2)
         assert.equal(await page.evaluate(() => window.__originalEditor.isConnected), true)
         assert.equal(await editor.isVisible(), false)
@@ -282,8 +307,12 @@ async function main() {
         assert.ok(Math.abs(openBox.x + openBox.width / 2 - panelBox.x - panelBox.width / 2) < 2)
         assert.deepEqual(opened, [])
 
-        await tree.locator('[data-path="/fake/report.xlsx"]').click()
+        await page.getByRole('button', { name: '搜索全部' }).click()
+        await search.getByPlaceholder('搜索任务、文件、记忆、插件或流程模板').fill('附件原文')
+        await search.locator('.workspace-result').getByText('report.xlsx', { exact: true }).click()
+        await search.waitFor({ state: 'hidden' })
         await page.locator('.binary-note:visible').getByText('report.xlsx').waitFor()
+        await tree.locator('[data-path="/fake/report.xlsx"].is-selected').waitFor()
         await tree.locator('[data-path="/fake/large.md"]').click()
         await page.locator('.binary-note:visible').getByText('large.md').waitFor()
         await tree.locator('[data-path="/fake/archive.zip"]').click()
@@ -491,6 +520,14 @@ async function main() {
         await activeTab.getByText('另存2.md').waitFor()
         assert.equal(savedDrafts[1].content, '')
         assert.deepEqual(renameRequests, [])
+
+        await page.goto(`http://127.0.0.1:${port}/#/settings`, { waitUntil: 'domcontentloaded' })
+        await page.getByRole('button', { name: '搜索全部' }).click()
+        await search.getByPlaceholder('搜索任务、文件、记忆、插件或流程模板').fill('脚本正文')
+        await search.locator('.workspace-result').getByText(sqlEntry.name, { exact: true }).click()
+        await activeTab.getByText(sqlEntry.name, { exact: true }).waitFor()
+        await tree.locator(`[data-path="${sqlEntry.path}"].is-selected`).waitFor()
+        await page.locator('.cm-content:visible').getByText('original', { exact: true }).waitFor()
         assert.deepEqual(errors, [])
         console.log('文件标签、布局设置、搜索、临时文件、目录菜单和自动配对验证通过')
     } finally {

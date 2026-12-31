@@ -171,7 +171,7 @@ export interface PaneContext {
      * @param startLine 块首行行号（0 起始）
      * @param endLine 块末行行号 + 1
      * @param text 新的块源码
-     * @param skipIndex 正在输入的块序号（不重置该块 DOM）
+     * @param preserveIndex 正在输入的块序号；范围不能与该块的编辑 DOM 脱节
      * @returns 是否成功写回
      */
     replaceBlock: (
@@ -179,7 +179,7 @@ export interface PaneContext {
         startLine: number,
         endLine: number,
         text: string,
-        skipIndex?: number
+        preserveIndex?: number
     ) => boolean
 
     /** 查找 / 替换栏（全局单例） */

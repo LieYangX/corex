@@ -85,6 +85,15 @@
             </template>
             <button
                 class="btn ghost"
+                :disabled="clearing || rebuilding || vectorizing"
+                title="清理原文件已不存在的搜索索引"
+                @click="cleanOrphansOpen = true"
+            >
+                <IconTrash />
+                清理失效索引
+            </button>
+            <button
+                class="btn ghost"
                 title="功能说明"
                 aria-label="功能说明"
                 @click="helpOpen = true"
@@ -916,6 +925,16 @@
             </template>
         </Modal>
 
+        <Modal v-if="cleanOrphansOpen" title="清理失效索引" @close="cleanOrphansOpen = false">
+            <p class="confirm-text">
+                只清理原文件已不存在的搜索索引。不会删除原文件，也不会清空仍有效的索引或 AI 记忆。
+            </p>
+            <template #footer>
+                <button class="btn ghost" @click="cleanOrphansOpen = false">取消</button>
+                <button class="btn danger" @click="confirmCleanOrphans">确认清理</button>
+            </template>
+        </Modal>
+
         <!-- 清空全部索引确认弹窗 -->
         <Modal v-if="clearOpen" title="清空索引" @close="clearOpen = false">
             <p class="confirm-text">
@@ -1014,6 +1033,7 @@ import {
     IconOpenInNew,
     IconRefresh,
     IconSelectAll,
+    IconTrash,
     IconVectorPolygon
 } from '../components/icons'
 import MechanismBlock, { type MechanismStep } from '../components/MechanismBlock.vue'
@@ -1046,6 +1066,8 @@ const helpOpen = ref(false)
  * @author xiangwei
  */
 const showSearchDiagnostics = ref(false)
+/** 清理失效索引确认弹窗开关 */
+const cleanOrphansOpen = ref(false)
 /** 清空全部索引确认弹窗开关 */
 const clearOpen = ref(false)
 /** 重建索引确认弹窗开关 */
@@ -1625,6 +1647,31 @@ async function clearOne(file: KbFile): Promise<void> {
     if (cleared && cleared > 0) {
         showToast(`「${file.name}」已取消索引（需重新向量化才能检索）`, 'success')
         await loadFiles()
+    }
+}
+
+/**
+ * 清理原文件已不存在的索引，并刷新知识库视图。
+ */
+async function confirmCleanOrphans(): Promise<void> {
+    cleanOrphansOpen.value = false
+    clearing.value = true
+    try {
+        const cleared = await callApi(() => desktopApi.kb.cleanOrphans(), '清理失效索引失败')
+        if (cleared === undefined) return
+
+        showToast(
+            cleared > 0 ? `已清理 ${cleared} 个失效文件索引` : '没有需要清理的失效索引',
+            'success'
+        )
+        if (searchKind.value === 'smart') {
+            clearSearchState()
+            if (view.value === 'search' && query.value.trim()) void doSearch()
+        }
+        await loadFiles(true)
+        if (skippedLoaded.value) await loadSkipped()
+    } finally {
+        clearing.value = false
     }
 }
 

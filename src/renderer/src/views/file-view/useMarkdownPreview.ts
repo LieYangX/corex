@@ -38,7 +38,7 @@ export interface MarkdownPreviewApi {
         startLine: number,
         endLine: number,
         text: string,
-        skipIndex?: number
+        preserveIndex?: number
     ) => boolean
     getPreviewSelection: () => string
     onMarkdownClick: (event: MouseEvent) => void
@@ -221,7 +221,7 @@ export function useMarkdownPreview(tabs: FileTabsApi): MarkdownPreviewApi {
      * @param startLine 原块首行行号（0 起始）
      * @param endLine 原块末行行号 + 1
      * @param text 新的块源码
-     * @param skipIndex 不在此时重设内容的块序号（正在输入的块，重设会丢光标）
+     * @param preserveIndex 正在输入的块序号；范围不能与该块的编辑 DOM 脱节
      * @returns 是否成功写回
      */
     function replaceBlock(
@@ -229,7 +229,7 @@ export function useMarkdownPreview(tabs: FileTabsApi): MarkdownPreviewApi {
         startLine: number,
         endLine: number,
         text: string,
-        skipIndex?: number
+        preserveIndex?: number
     ): boolean {
         const lines = markdownSourceLines(file.content)
         if (startLine < 0 || endLine > lines.length || startLine >= endLine) return false
@@ -241,7 +241,18 @@ export function useMarkdownPreview(tabs: FileTabsApi): MarkdownPreviewApi {
             raw.slice(0, startOffset) + text.replace(/\r?\n/g, newline) + raw.slice(endOffset)
         if (next === raw) return true
         const blocks = renderMarkdownBlocks(next)
-        file.renderedBlocks = mergeBlocks(file.renderedBlocks ?? [], blocks, skipIndex)
+        const previous = file.renderedBlocks ?? []
+        if (preserveIndex !== undefined) {
+            const edited = blocks[preserveIndex]
+            if (
+                blocks.length !== previous.length ||
+                edited?.startLine !== startLine ||
+                edited.endLine !== startLine + markdownSourceLines(text).length
+            ) {
+                return false
+            }
+        }
+        file.renderedBlocks = mergeBlocks(previous, blocks)
         file.renderedSource = next
         file.renderedHtml = blocks.length
             ? blocks.map((block) => block.html).join('\n')
@@ -255,13 +266,11 @@ export function useMarkdownPreview(tabs: FileTabsApi): MarkdownPreviewApi {
      *
      * @param oldBlocks 旧块列表
      * @param newBlocks 新块列表
-     * @param skipIndex 保留原对象、不予替换的块序号（输入中的块）
      * @returns 合并后的块列表
      */
     function mergeBlocks(
         oldBlocks: MarkdownPreviewBlock[],
-        newBlocks: MarkdownPreviewBlock[],
-        skipIndex?: number
+        newBlocks: MarkdownPreviewBlock[]
     ): MarkdownPreviewBlock[] {
         let head = 0
         while (
@@ -281,7 +290,6 @@ export function useMarkdownPreview(tabs: FileTabsApi): MarkdownPreviewApi {
             tail++
         }
         // 即使 HTML 相同，前面增删行后块的源码范围也可能改变。
-        void skipIndex
         return newBlocks.map((block, index) => {
             const oldIndex = index < head ? index : oldBlocks.length - (newBlocks.length - index)
             const previous =

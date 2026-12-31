@@ -1,6 +1,6 @@
 {
     "name": "CoreX",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "description": "核心X（CoreX）桌面应用,工作伙伴。",
     "main": "./out/main/index.js",
     "license": "MIT",

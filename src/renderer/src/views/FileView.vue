@@ -874,6 +874,7 @@ import type {
     TreeNode
 } from './file-view/types'
 import { useFileBrowser } from './file-view/useFileBrowser'
+import { isVisibleInDirectoryView } from './file-view/directory-view'
 import { useFileTabs } from './file-view/useFileTabs'
 import { useMarkdownPreview } from './file-view/useMarkdownPreview'
 import { workspaceTitlebar } from './file-view/workspace-titlebar'
@@ -1201,6 +1202,7 @@ const route = useRoute()
 const router = useRouter()
 /** 工作台初始化与任务现场恢复状态 */
 const workspaceReady = ref(false)
+const routeTargetsReady = ref(false)
 const coldRestoredTabs = new Set<string>()
 let workspaceActive = false
 /** 激活请求代次，防止离页后的慢请求重新挂载监听。 */
@@ -1384,8 +1386,9 @@ function onItemClick(flat: FlatNode, event: MouseEvent): void {
 async function locateActiveFile(): Promise<void> {
     const file = activeFile.value
     if (!file) return
-    const ok = await revealInTree(file.path)
-    if (!ok) {
+    const directory = await revealInTree(parentDir(file.path))
+    if (directory?.children === null) await loadChildren(directory)
+    if (!(await selectTreeFile(file.path))) {
         showToast('无法定位：文件不在当前目录树内', 'error')
     }
 }
@@ -1410,57 +1413,56 @@ function openSourceDoc(mdPath: string): void {
 }
 
 /**
- * 处理路由定位请求：?dir=<文件根目录内绝对路径> 时展开定位到该目录
- *
- * 处理完即清除 query，避免切回文件页签时重复定位。
+ * 选中文件行并滚动到可见位置；转换产物或原文被隐藏时切到对应目录视图。
  */
-async function handleRouteDir(): Promise<void> {
-    const target = route.query.dir
-    if (typeof target !== 'string' || !target) return
-    void router.replace('/files')
-    await revealInTree(target)
+async function selectTreeFile(path: string): Promise<boolean> {
+    if (!isWithinDirectory(path, treeRootPath.value)) return false
+    const converted = new Set(convertedFrom(path) ? [path] : [])
+    if (!isVisibleInDirectoryView(path, false, directoryView.value, converted)) {
+        directoryView.value = directoryView.value === 'human' ? 'ai' : 'human'
+        await nextTick()
+    }
+    if (!visibleNodes.value.some((node) => node.entry.path === path)) return false
+    browserCollapsed.value = false
+    focusFileSelection(path)
+    await nextTick()
+    scrollTreeFile(path)
+    return true
 }
 
 /**
- * 处理需由系统应用打开的文件请求：定位文件后在编辑器中展示确认面板。
+ * 处理外部发起的目录定位和文件打开，等工作台就绪后以实际目录条目决定打开方式。
  */
-async function handleRouteExternal(): Promise<void> {
-    const target = route.query.external
+async function handleRouteTarget(): Promise<void> {
+    if (!workspaceReady.value || !routeTargetsReady.value || route.path !== '/files') return
+    const { dir, file, external, ...query } = route.query
+    const target = dir ?? file ?? external
     if (typeof target !== 'string' || !target) return
-    void router.replace('/files')
-    await revealInTree(parentDir(target))
-    const entry = visibleNodes.value.find((node) => node.entry.path === target)?.entry ?? {
-        name: baseName(target),
-        path: target,
-        is_dir: false,
-        is_text: false,
-        size: 0,
-        mtime: ''
+    if (await router.replace({ path: '/files', query })) return
+    if (target === dir) {
+        await revealInTree(target)
+        return
     }
+
+    const consumed = router.currentRoute.value
+    const parent = parentDir(target)
+    const directory = await revealInTree(parent)
+    const findEntry = (entries: FileEntry[] | undefined): FileEntry | undefined =>
+        entries?.find((entry) => entry.path === target && !entry.is_dir)
+    let entry = findEntry(directory?.children?.map((child) => child.entry))
+    if (!entry && directory) {
+        await loadChildren(directory)
+        entry = findEntry(directory.children?.map((child) => child.entry))
+    } else if (!entry) {
+        entry = findEntry(await callApi(() => desktopApi.file.list(parent), '读取文件目录失败'))
+    }
+    if (router.currentRoute.value !== consumed || !workspaceActive) return
+    if (!entry) {
+        showToast(`找不到文件「${baseName(target)}」`, 'error')
+        return
+    }
+    void selectTreeFile(entry.path)
     await openEntry(entry)
-}
-
-/**
- * 处理路由打开文件请求：?file=<文件根目录内绝对路径> 时定位并打开该文件为标签
- *
- * 定位到文件所在目录后，尝试将文本文件打开为编辑标签；处理完清除 query。
- */
-async function handleRouteFile(): Promise<void> {
-    const target = route.query.file
-    if (typeof target !== 'string' || !target) return
-    void router.replace('/files')
-    // 先在目录树中定位到文件所在目录，便于用户看到上下文
-    await revealInTree(parentDir(target))
-    // 打开文本文件为标签（二进制读取失败会自动移除标签，仅保留目录定位）
-    const entry: FileEntry = {
-        name: baseName(target),
-        path: target,
-        is_dir: false,
-        is_text: true,
-        size: 0,
-        mtime: ''
-    }
-    await openTab(entry)
 }
 
 /** 命令只切换仍存在的标签，不重新从磁盘读取。 */
@@ -2516,11 +2518,14 @@ function moveTreeFocus(key: string): void {
     const dir =
         key === 'ArrowUp' ? 'up' : key === 'ArrowDown' ? 'down' : key === 'Home' ? 'home' : 'end'
     const path = moveFocus(dir)
-    if (!path || !treeListRef.value) return
-    const item = treeListRef.value.querySelector(
-        `[data-path="${CSS.escape(path)}"]`
-    ) as HTMLElement | null
-    item?.scrollIntoView({ block: 'nearest' })
+    if (path) scrollTreeFile(path)
+}
+
+/** 滚动目录树，使选中的文件对应行可见。 */
+function scrollTreeFile(path: string): void {
+    treeListRef.value
+        ?.querySelector(`[data-path="${CSS.escape(path)}"]`)
+        ?.scrollIntoView({ block: 'nearest' })
 }
 
 /**
@@ -3181,9 +3186,7 @@ onActivated(async () => {
         history.clear()
     }
     void refreshTree()
-    void handleRouteDir()
-    void handleRouteFile()
-    void handleRouteExternal()
+    routeTargetsReady.value = true
     void tabs.resumeFileActivity(async () => {
         await loadVcStatus(() => workspaceActive && version === activationVersion)
         return autoSaveEnabled.value
@@ -3293,31 +3296,7 @@ watch(
     }
 )
 
-// 路由定位请求变化时（任务详情「打开工作目录」跳转），展开定位到目标目录。
-// 首次进入与每次切回由 onActivated 统一处理（DOM 已就绪），此处兜底同页签内 query 变化
-watch(
-    () => route.query.dir,
-    () => {
-        void handleRouteDir()
-    }
-)
-
-// 路由打开文件请求变化时（知识库检索「在文件中打开」跳转），定位并打开该文件。
-// 首次进入与每次切回由 onActivated 统一处理（DOM 已就绪），此处兜底同页签内 query 变化
-watch(
-    () => route.query.file,
-    () => {
-        void handleRouteFile()
-    }
-)
-
-// 需系统应用打开的文件请求变化时，定位并显示编辑器确认面板。
-watch(
-    () => route.query.external,
-    () => {
-        void handleRouteExternal()
-    }
-)
+watch([() => route.fullPath, workspaceReady, routeTargetsReady], () => void handleRouteTarget())
 
 // 编辑器查找关键字输入时防抖应用到当前编辑器 / Markdown 预览（空串时清空搜索状态）
 watch(editorFindText, (text) => {
@@ -3349,6 +3328,7 @@ onDeactivated(() => {
     void closeBreadcrumb()
     if (taskWorkspace.value && !restoringWorkspace) saveWorkspaceContext(taskWorkspace.value)
     workspaceActive = false
+    routeTargetsReady.value = false
     activationVersion++
     cancelFileSelection()
     tabs.saveAllScrollPositions()
