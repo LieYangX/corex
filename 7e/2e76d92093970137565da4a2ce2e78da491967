@@ -1,0 +1,96 @@
+src/renderer/src/views/FileView.vue
+  s_d38e4e767803dc::t_3e5435261c1fd4 1457,3299
+  s_d38e4e767803dc::t_20e533da9eb791 877,1205,1389-1391,1416,1418-1430,1434,1436-1439,1441-1444,1447-1456,1459-1465,2521-2528,3189,3331
+src/main/services/kb-maintain.service.ts
+  s_d38e4e767803dc::t_f20cdc297d129e 14-16,191-192
+tests/task-workspace.smoke.cjs
+  s_d38e4e767803dc::t_4b3f0793731a5e 832-836
+  s_d38e4e767803dc::t_9d113cbf5ea65a 606,798-803,815-817,819-823,838
+  s_d38e4e767803dc::t_5d92d14eb9fb2e 818,824-831,837
+  s_d38e4e767803dc::t_3e5435261c1fd4 804-814,839-845
+  s_d38e4e767803dc::t_844f5d0ebad25a 611,656,1160,1163
+  s_d38e4e767803dc::t_bd554642dc7e8c 846-847
+src/renderer/src/components/FileSearchModal.vue
+  s_d38e4e767803dc::t_19863efd2e616b 376,812
+src/shared/ipc/channels.ts
+  s_d38e4e767803dc::t_f20cdc297d129e 173
+src/preload/index.ts
+  s_d38e4e767803dc::t_f20cdc297d129e 577-578
+README.md
+  s_d38e4e767803dc::t_39baab117bc02c 249
+src/renderer/src/views/file-view/useFileBrowser.ts
+  s_d38e4e767803dc::t_20e533da9eb791 56,513,515,522,527,536,540,542
+src/renderer/src/views/file-view/pane-context.ts
+  s_d38e4e767803dc::t_059eb881cde2ab 174,182
+src/renderer/src/components/TaskBriefModal.vue
+  s_d38e4e767803dc::t_19863efd2e616b 2,4-5,11,16,56,74,76,81,94-99,105,117,136
+  s_d38e4e767803dc::t_3e5435261c1fd4 62
+package.json
+  s_d38e4e767803dc::t_d55223c2e02764 3
+site/index.html
+  s_d38e4e767803dc::t_39baab117bc02c 357,369,378,382,391,395
+tests/external-file-tabs.smoke.cjs
+  s_d38e4e767803dc::t_844f5d0ebad25a 295
+  s_d38e4e767803dc::t_5a1b8d793dcf09 80-85,120-124,129-138,140,523-530
+  s_d38e4e767803dc::t_9d113cbf5ea65a 128,296,298,310-313,315
+  s_d38e4e767803dc::t_85fb07d9c78565 139
+src/renderer/src/utils/task-brief.ts
+  s_d38e4e767803dc::t_19863efd2e616b 15-16,21,26-27
+src/renderer/src/api/http-api.ts
+  s_d38e4e767803dc::t_f20cdc297d129e 646-647
+tests/task-brief.test.ts
+  s_d38e4e767803dc::t_9d113cbf5ea65a 18
+src/renderer/src/views/file-view/useMarkdownPreview.ts
+  s_d38e4e767803dc::t_059eb881cde2ab 41,224,232,244-250,254-255,273
+  s_d38e4e767803dc::t_85fb07d9c78565 251-253
+src/renderer/src/components/editor/EditorPane.vue
+  s_d38e4e767803dc::t_85fb07d9c78565 200-205
+  s_d38e4e767803dc::t_059eb881cde2ab 89,152,173-176,181-198,305,525,544-545,1229-1230
+  s_d38e4e767803dc::t_602cbaa40dab7b 90,199,206-212,277,279
+src/renderer/src/App.vue
+  s_d38e4e767803dc::t_19863efd2e616b 176
+src/main/services/kb.service.ts
+  s_d38e4e767803dc::t_7ce422c0a3a1c1 21,658-718,736
+src/renderer/src/views/TaskDetailView.vue
+  s_d38e4e767803dc::t_19863efd2e616b 35,415-416,418-419,474
+  s_d38e4e767803dc::t_85fb07d9c78565 883,900,912
+tests/task-productivity.smoke.cjs
+  s_d38e4e767803dc::t_9d113cbf5ea65a 167,271-279,281
+src/shared/types/index.ts
+  s_d38e4e767803dc::t_f20cdc297d129e 2146-2147
+src/renderer/src/views/KbView.vue
+  s_d38e4e767803dc::t_374694ce3e7cee 928
+  s_d38e4e767803dc::t_cd5a0a27dcdd79 1663-1666
+  s_d38e4e767803dc::t_f20cdc297d129e 86-94,929-937,1036,1069-1070,1653-1662,1667-1677
+tests/knowledge-memory.smoke.cjs
+  s_d38e4e767803dc::t_27b672dd585057 121
+  s_d38e4e767803dc::t_374694ce3e7cee 62-63,66-79
+  s_d38e4e767803dc::t_cd5a0a27dcdd79 104-120,122-126
+tests/kb-maintain.test.ts
+  s_d38e4e767803dc::t_cd5a0a27dcdd79 344-348
+  s_d38e4e767803dc::t_28e08ad5122fff 31-37,273,328-343,349-385
+  s_d38e4e767803dc::t_9ddbbc5d0b4a80 386-387
+site/preview.js
+  s_d38e4e767803dc::t_39baab117bc02c 48
+src/main/api/index.ts
+  s_d38e4e767803dc::t_f20cdc297d129e 157,2003-2007
+  s_d38e4e767803dc::t_6e3e548dc42d1c 2008-2009
+package-lock.json
+  s_d38e4e767803dc::t_41d2a8df6d8cda 3,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7e2e76d92093970137565da4a2ce2e78da491967",
+  "prompts": {},
+  "sessions": {
+    "s_d38e4e767803dc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c9bd-29a6-79b3-90ff-cd7730e62f94",
+        "model": "group/super-router"
+      },
+      "human_author": "LieYangX <56111845+LieYangX@users.noreply.github.com>"
+    }
+  }
+}
